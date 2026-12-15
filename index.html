@@ -169,10 +169,21 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 .nt td{padding:0 2px}.nt td:first-child{font-weight:600;white-space:nowrap;padding-right:6px}
 .nt td small{display:block;font-weight:400;color:var(--soft);font-size:11px}
 .nt input{width:100%;min-width:40px;min-height:40px;padding:4px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums;border-radius:10px}
-.nt input.ein{border-color:var(--acc);background:#eff6ff;font-weight:700}
-.nt input.raus{color:#9ca3af;text-decoration:line-through}
-.nt input.prog::placeholder{color:#93a3c4;font-style:italic}
 .nt input:disabled{background:var(--tint);border-color:transparent}
+.zel{width:100%;min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px;font-variant-numeric:tabular-nums;cursor:pointer;color:var(--soft)}
+.zel.ein{border-color:var(--acc);background:#eff6ff;font-weight:700;color:var(--ink)}
+.zel.raus{color:#9ca3af;text-decoration:line-through}
+.zel.prog{color:#93a3c4;font-style:italic}
+.zel:disabled{background:var(--tint);border-color:transparent;cursor:default}
+.hjk{width:100%;border:0;background:var(--tint);border-radius:10px;padding:6px 2px;font-weight:700;font-size:13px;cursor:pointer;color:var(--ink)}
+.hjk span{display:block;font-weight:500;color:var(--acc);font-size:12px}
+.fk{display:grid;gap:10px;margin-bottom:10px}
+.fk .hj{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) 76px 44px;gap:6px;align-items:center}
+.ln select{min-height:40px;padding:4px 8px;font-size:15px}
+.ln input,.sa input,.dir input{min-height:40px;text-align:center}
+.sa,.dir{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:6px;align-items:center}
+.lbl{font-size:13px;font-weight:600;color:var(--soft)}
 .chk{display:grid;gap:6px}.chk div{display:flex;gap:10px;align-items:flex-start;font-size:14px}
 .chk .ok::before{content:"✓";color:#16a34a;font-weight:700}.chk .no::before{content:"✕";color:var(--warn);font-weight:700}.chk .of::before{content:"○";color:var(--soft)}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--soft);margin-top:8px}
@@ -197,7 +208,7 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
   </div>
   <h2>Halbjahre</h2>
   <div class="scroll"><table class="nt" id="n-tab"></table></div>
-  <div class="legend"><span><b style="color:var(--acc)">blau</b> = wird eingebracht</span><span><s>durchgestrichen</s> = zählt nicht</span><span><i>grau</i> = Prognose</span></div>
+  <div class="legend"><span>Tippe auf ein Halbjahr oder Fach zum Eintragen</span><span><b style="color:var(--acc)">blau</b> = wird eingebracht</span><span>* = vorläufig</span><span><s>durchgestrichen</s> = zählt nicht</span><span><i>grau</i> = Prognose</span></div>
   <div class="card" style="margin-top:10px;display:grid;gap:6px">
     <div class="row"><b class="grow">Seminararbeit + Präsentation</b><input id="n-sa" type="number" inputmode="numeric" min="0" max="30" placeholder="0–30" style="width:90px;text-align:center"></div>
     <div class="muted">Zählt wie 2 Halbjahre (max. 30 Punkte).</div>
@@ -210,6 +221,15 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
   <div class="chk" id="n-chk"></div>
   <p class="muted" style="margin-top:16px">Berechnet nach GSO Bayern (G9): Einbringung nach Anlage 10, Zulassung § 44, Bestehen § 54, Notentabelle Anlage 13. Ohne Gewähr – im Zweifel die Oberstufenkoordination fragen.</p>
 </section>
+
+<div class="sheet" id="n-sheet" hidden>
+  <div class="wrap">
+    <div class="row"><button class="btn" id="n-back">‹ Zurück</button><span class="grow"></span><div class="nav" id="n-hjnav"></div></div>
+    <h1 id="n-hjtitel" style="margin-top:16px"></h1>
+    <div class="sub" id="n-hjinfo"></div>
+    <div id="n-faecher" style="margin-top:18px"></div>
+  </div>
+</div>
 
 <!-- ROUTINEN -->
 <style>
@@ -533,13 +553,36 @@ const N = () => S.noten.daten || (S.noten.daten = {cells:{}, abi:{}, sa:null, zi
 const note = P => Math.min(4, Math.max(1, Math.floor((17/3 - P/180) * 10 + 1e-9) / 10));
 const pMin = t => Math.round((17/3 - t - 0.1) * 180) + 1;
 const fmt = x => x.toFixed(1).replace(".", ",");
+const rund = x => x < 1 ? 0 : Math.floor(x + 0.5);
+const mw = a => { const z = (a || []).map(e => e.p).filter(p => p !== undefined && p !== null && p !== ""); return z.length ? z.reduce((x,p) => x + +p, 0) / z.length : null; };
+const hatSA = (f, h) => f.id !== "WS" && f.id !== "Chor" && (h !== "13/2" || f.pflicht === 4 && f.abi === "s");
+function hjl(f, h){
+  const d = N(), k = f.id + "|" + h, e = (d.lns || {})[k];
+  if (e && e.direkt !== undefined && e.direkt !== null && e.direkt !== "") return {v: +e.direkt, roh: +e.direkt, direkt: true};
+  if (!e){ const alt = d.cells[k]; return alt === undefined || alt === "" ? null : {v: +alt, roh: +alt, direkt: true}; }
+  let roh = null, vorl = false;
+  if (f.id === "SpLK"){
+    const sa = e.sa ?? null, kt = mw(e.kln), pr = mw(e.prakt), kp = mw(e.kprakt);
+    const st = sa !== null && kt !== null ? rund((+sa + kt) / 2) : sa !== null ? +sa : kt !== null ? rund(kt) : null;
+    const fs = pr !== null && kp !== null ? rund((pr * 2 + kp) / 3) : pr !== null ? rund(pr) : kp !== null ? rund(kp) : null;
+    roh = st !== null && fs !== null ? (st + fs) / 2 : st ?? fs;
+    vorl = sa === null || kt === null || pr === null || kp === null;
+  } else {
+    const k2 = mw(e.kln), sa = hatSA(f, h) && e.sa !== undefined && e.sa !== null && e.sa !== "" ? +e.sa : null;
+    if (hatSA(f, h)) { roh = sa !== null && k2 !== null ? (sa + k2) / 2 : sa ?? k2; vorl = sa === null || k2 === null; }
+    else roh = k2;
+  }
+  if (roh === null){ const alt = d.cells[k]; return alt === undefined || alt === "" ? null : {v: +alt, roh: +alt, direkt: true}; }
+  return {v: rund(roh), roh, vorl};
+}
+const wertVon = (f, h) => { const x = hjl(f, h); return x ? x.v : undefined; };
 function zellen(proj){
   const d = N(), alle = [];
   let summe = 0, anz = 0;
-  NF.forEach(f => HJ.forEach(h => { const v = d.cells[f.id+"|"+h]; if (v !== undefined && v !== "" && f.id !== "Chor") { summe += +v; anz++; } }));
+  NF.forEach(f => HJ.forEach(h => { const v = wertVon(f, h); if (v !== undefined && v !== "" && f.id !== "Chor") { summe += +v; anz++; } }));
   const gesamt = anz ? summe/anz : 8;
   NF.forEach(f => {
-    const echt = HJ.filter(h => !f.nur || f.nur.includes(h)).map(h => ({f, h, v: d.cells[f.id+"|"+h]}));
+    const echt = HJ.filter(h => !f.nur || f.nur.includes(h)).map(h => ({f, h, v: wertVon(f, h)}));
     const bek = echt.filter(c => c.v !== undefined && c.v !== "");
     const schnitt = bek.length ? bek.reduce((a,c) => a + +c.v, 0)/bek.length : gesamt;
     echt.forEach(c => { const p = c.v === undefined || c.v === ""; if (p && (!proj || f.pflicht === 0)) return; alle.push({f:c.f, h:c.h, v: p ? Math.round(schnitt) : +c.v, prog: p}); });
@@ -586,20 +629,21 @@ function renderNoten(){
   if (!NF.length || !S.noten) return;
   const d = N(), tab = $("#n-tab");
   if (!tab.dataset.ok){
-    tab.innerHTML = `<tr><th>Fach</th>${HJ.map(h => `<th>${h}</th>`).join("")}</tr>` + NF.map(f => `<tr><td>${esc(f.name)}<small>${f.abi ? (f.abi==="s"?"Abi schriftl. · ":"Abi mündl. · ") : ""}${f.pflicht ? f.pflicht+" Pflicht" : "freiwillig"}</small></td>${HJ.map(h => `<td><input type="number" inputmode="numeric" min="0" max="15" data-c="${f.id}|${h}" aria-label="${esc(f.name)} ${h}" ${f.nur && !f.nur.includes(h) ? "disabled" : ""}></td>`).join("")}</tr>`).join("");
+    tab.innerHTML = `<tr><th>Fach</th>${HJ.map(h => `<th><button class="hjk" data-hj="${h}">${h}<span data-hjavg="${h}"></span></button></th>`).join("")}</tr>` + NF.map(f => `<tr><td>${esc(f.name)}<small>${f.abi ? (f.abi==="s"?"Abi schriftl. · ":"Abi mündl. · ") : ""}${f.pflicht ? f.pflicht+" Pflicht" : "freiwillig"}</small></td>${HJ.map(h => `<td><button class="zel" data-c="${f.id}|${h}" aria-label="${esc(f.name)} ${h}" ${f.nur && !f.nur.includes(h) ? "disabled" : ""}></button></td>`).join("")}</tr>`).join("");
     $("#n-abi").innerHTML = `<tr><th>Prüfung</th><th>schriftl.</th><th>mündl.</th><th>×4</th></tr>` + NF.filter(f => f.abi).map(f => `<tr><td>${esc(f.name)}<small>${f.abi==="s"?"schriftlich":"mündlich"}</small></td><td><input type="number" inputmode="numeric" min="0" max="15" data-a="${f.id}|s" aria-label="${esc(f.name)} Prüfung"></td><td><input type="number" inputmode="numeric" min="0" max="15" data-a="${f.id}|m" aria-label="${esc(f.name)} mündliche Zusatzprüfung" ${f.abi==="s" ? 'placeholder="opt."' : "disabled"}></td><td class="muted" style="text-align:center" data-p4="${f.id}"></td></tr>`).join("");
     tab.dataset.ok = 1;
   }
   const E = einbringung(true), Pr = pruefungen(true, E.gesamt, E.alle);
   const ein = new Set(E.gezaehlt.map(c => c.f.id+"|"+c.h));
-  tab.querySelectorAll("input[data-c]").forEach(inp => {
-    const k = inp.dataset.c, v = d.cells[k], c = E.alle.find(x => x.f.id+"|"+x.h === k);
-    if (document.activeElement !== inp) inp.value = v ?? "";
-    inp.placeholder = c && c.prog ? String(c.v) : "";
-    inp.classList.toggle("prog", !!(c && c.prog));
-    inp.classList.toggle("ein", ein.has(k) && !(c && c.prog));
-    inp.classList.toggle("raus", !ein.has(k) && v !== undefined && v !== "");
+  tab.querySelectorAll("button[data-c]").forEach(b => {
+    const k = b.dataset.c, [fid, h] = k.split("|"), f = NF.find(x => x.id === fid), x = hjl(f, h), c = E.alle.find(y => y.f.id+"|"+y.h === k);
+    b.textContent = x ? x.v + (x.vorl ? "*" : "") : c && c.prog ? c.v : b.disabled ? "" : "+";
+    b.classList.toggle("prog", !x && !!(c && c.prog));
+    b.classList.toggle("ein", !!x && ein.has(k));
+    b.classList.toggle("raus", !!x && !ein.has(k));
   });
+  HJ.forEach(h => { const a = NF.map(f => wertVon(f, h)).filter(v => v !== undefined); tab.querySelector(`[data-hjavg="${h}"]`).textContent = a.length ? (a.reduce((x,v) => x+v, 0)/a.length).toFixed(1).replace(".", ",") : "–"; });
+  if (offenHJ) renderHJ();
   document.querySelectorAll("#n-abi input[data-a]").forEach(inp => { const [id,t] = inp.dataset.a.split("|"); if (document.activeElement !== inp) inp.value = d.abi[id]?.[t] ?? ""; });
   Pr.forEach(p => { const el = document.querySelector(`[data-p4="${p.f.id}"]`); el.textContent = p.p4 === null ? "–" : (p.prog ? "~" : "") + p.p4; });
   if (document.activeElement !== $("#n-sa")) $("#n-sa").value = d.sa ?? "";
@@ -611,7 +655,7 @@ function renderNoten(){
   const schulJahrStart = m >= 8 ? y : y - 1;
   const stufe = schulJahrStart >= 2026 ? "13" : "12";
   const aktHJ = `${stufe}/${erstesHJ ? 1 : 2}`;
-  const echte = h => NF.flatMap(f => HJ.filter(x => !h || x === h).map(x => d.cells[f.id+"|"+x]).filter(v => v !== undefined && v !== ""));
+  const echte = h => NF.flatMap(f => HJ.filter(x => !h || x === h).map(x => wertVon(f, x)).filter(v => v !== undefined));
   const avg = a => a.length ? a.reduce((x,v) => x + +v, 0) / a.length : null;
   const zuNote = p => Math.min(6, Math.max(1, (17 - p) / 3));
   const hjW = avg(echte(aktHJ)), alleW = avg(echte(null));
@@ -628,12 +672,12 @@ function renderNoten(){
   const ziel = +(d.ziel || 2); $("#n-ziel").value = ziel; $("#n-zielwert").textContent = fmt(ziel); $("#n-zielmark").style.left = pos(ziel);
   // benötigter Schnitt in allem, was noch offen ist
   const E0 = einbringung(false), Pr0 = pruefungen(false, 0, []);
-  const offenHJ = 40 - E0.gezaehlt.length - (E0.saWert === null ? 2 : 0) , offenPr = Pr0.filter(p => p.erg === null).length;
-  const fest = E0.b1 + Pr0.reduce((a,p) => a + (p.p4 || 0), 0), braucht = pMin(ziel) - fest, gewicht = offenHJ + 4*offenPr;
+  const offenAnz = 40 - E0.gezaehlt.length - (E0.saWert === null ? 2 : 0) , offenPr = Pr0.filter(p => p.erg === null).length;
+  const fest = E0.b1 + Pr0.reduce((a,p) => a + (p.p4 || 0), 0), braucht = pMin(ziel) - fest, gewicht = offenAnz + 4*offenPr;
   let txt;
   if (braucht <= 0) txt = `Ziel ${fmt(ziel)} ist mit deinen bisherigen Punkten schon sicher.`;
   else if (!gewicht) txt = `Es ist nichts mehr offen – Ziel ${fmt(ziel)} ${P >= pMin(ziel) ? "erreicht" : "nicht erreicht"}.`;
-  else { const x = braucht / gewicht; txt = x > 15 ? `Für ${fmt(ziel)} bräuchtest du ${x.toFixed(1).replace(".",",")} Punkte im Schnitt – nicht mehr erreichbar.` : `Für ${fmt(ziel)} brauchst du im Schnitt <b>${x.toFixed(1).replace(".",",")} Punkte</b> in den ${offenHJ} offenen Halbjahren und ${offenPr} Prüfungen.`; }
+  else { const x = braucht / gewicht; txt = x > 15 ? `Für ${fmt(ziel)} bräuchtest du ${x.toFixed(1).replace(".",",")} Punkte im Schnitt – nicht mehr erreichbar.` : `Für ${fmt(ziel)} brauchst du im Schnitt <b>${x.toFixed(1).replace(".",",")} Punkte</b> in den ${offenAnz} offenen Halbjahren und ${offenPr} Prüfungen.`; }
   $("#n-brauche").innerHTML = txt;
   $("#n-option").textContent = E.option ? `Optionsregel: ${E.option.raus.f.name} ${E.option.raus.h} (${E.option.raus.v}) wird durch ${E.option.rein.f.name} ${E.option.rein.h} (${E.option.rein.v}) ersetzt (+${E.option.gain}).` : "Optionsregel: lohnt sich gerade nicht.";
   // Prüfungen
@@ -663,11 +707,71 @@ function renderNoten(){
 $("#t-noten").addEventListener("change", e => {
   const d = N(), t = e.target;
   const wert = v => v === "" ? undefined : Math.max(0, Math.min(t.id === "n-sa" ? 30 : 15, Math.round(+v)));
-  if (t.dataset.c){ const v = wert(t.value); if (v === undefined) delete d.cells[t.dataset.c]; else d.cells[t.dataset.c] = v; t.value = v ?? ""; }
-  else if (t.dataset.a){ const [id,k] = t.dataset.a.split("|"); const v = wert(t.value); d.abi[id] = {...(d.abi[id]||{})}; if (v === undefined) delete d.abi[id][k]; else d.abi[id][k] = v; t.value = v ?? ""; }
+  if (t.dataset.a){ const [id,k] = t.dataset.a.split("|"); const v = wert(t.value); d.abi[id] = {...(d.abi[id]||{})}; if (v === undefined) delete d.abi[id][k]; else d.abi[id][k] = v; t.value = v ?? ""; }
   else if (t.id === "n-sa"){ const v = wert(t.value); d.sa = v ?? null; t.value = v ?? ""; }
   else return;
   put("noten", "daten", d);
+});
+
+/* Halbjahres-Seite mit Einzelnoten */
+let offenHJ = null;
+const ARTEN = ["mündlich","Test","Ex","Referat","Sonstiges"];
+function eintrag(k){ const d = N(); d.lns ||= {}; return d.lns[k] ||= {}; }
+function lnZeilen(liste, pfad){
+  return (liste || []).map((e,i) => `<div class="ln"><select data-pfad="${pfad}" data-i="${i}" data-feld="art" aria-label="Art">${ARTEN.map(a => `<option${a===e.art?" selected":""}>${a}</option>`).join("")}</select><input type="number" inputmode="numeric" min="0" max="15" value="${e.p ?? ""}" data-pfad="${pfad}" data-i="${i}" data-feld="p" aria-label="Punkte"><button class="x" data-del="${pfad}" data-i="${i}" aria-label="Löschen">×</button></div>`).join("") + `<button class="btn" data-add="${pfad}" style="justify-self:start">+ kleiner Nachweis</button>`;
+}
+function fachKarte(f, h){
+  const k = f.id + "|" + h, e = (N().lns || {})[k] || {}, alt = N().cells[k];
+  const saFeld = (lab, pfad, wert) => `<div class="sa"><span>${lab}</span><input type="number" inputmode="numeric" min="0" max="15" value="${wert ?? ""}" data-pfad="${pfad}" data-feld="wert" aria-label="${lab}"></div>`;
+  let body = "";
+  if (f.id === "SpLK"){
+    body = `<div class="lbl">Sporttheorie</div>${saFeld("Schulaufgabe", k+"|sa", e.sa)}${lnZeilen(e.kln, k+"|kln")}
+      <div class="lbl">Sport praktisch</div>${lnZeilen(e.prakt, k+"|prakt").replace("+ kleiner Nachweis","+ praktische Leistung")}<div class="lbl">Kleine Nachweise (Praxis)</div>${lnZeilen(e.kprakt, k+"|kprakt")}`;
+  } else {
+    body = (hatSA(f, h) ? saFeld("Schulaufgabe", k+"|sa", e.sa) : `<div class="muted">${h === "13/2" ? "In 13/2 keine Schulaufgabe – nur kleine Nachweise." : "Nur kleine Nachweise."}</div>`) + `<div class="lbl">Kleine Nachweise (mündlich, Tests …)</div>` + lnZeilen(e.kln, k+"|kln");
+  }
+  const direkt = e.direkt ?? (e.sa === undefined && !e.kln && alt !== undefined ? alt : "");
+  return `<div class="card fk" id="fk-${f.id}"><div class="row"><b class="grow">${esc(f.name)}</b><span class="hj" data-hjv="${k}"></span></div><div class="muted" data-hjr="${k}"></div>${body}
+    <details><summary class="muted">Halbjahresnote direkt eintragen</summary><div class="dir" style="margin-top:8px"><span>Endnote (überschreibt)</span><input type="number" inputmode="numeric" min="0" max="15" value="${direkt}" data-pfad="${k}|direkt" data-feld="wert" aria-label="Endnote direkt"></div></details></div>`;
+}
+function oeffneHJ(h, fid){
+  offenHJ = h; $("#n-sheet").hidden = false;
+  $("#n-hjnav").innerHTML = HJ.map(x => `<button data-hjgo="${x}" style="width:auto;padding:0 10px;${x===h?"background:var(--ink);color:#fff":""}">${x}</button>`).join("");
+  $("#n-hjtitel").textContent = "Halbjahr " + h;
+  $("#n-faecher").innerHTML = NF.filter(f => !f.nur || f.nur.includes(h)).map(f => fachKarte(f, h)).join("");
+  renderHJ();
+  if (fid) document.getElementById("fk-" + fid)?.scrollIntoView({block:"start"}); else window.scrollTo(0,0);
+}
+function renderHJ(){
+  if (!offenHJ) return;
+  const a = [];
+  NF.forEach(f => { const k = f.id+"|"+offenHJ, x = hjl(f, offenHJ), el = document.querySelector(`[data-hjv="${k}"]`); if (!el) return;
+    el.textContent = x ? x.v : "–"; if (x) a.push(x.v);
+    document.querySelector(`[data-hjr="${k}"]`).textContent = x ? (x.direkt ? "direkt eingetragen" : `ungerundet ${x.roh.toFixed(2).replace(".", ",")}${x.vorl ? " · vorläufig, es fehlen noch Noten" : ""}`) : "noch keine Noten"; });
+  $("#n-hjinfo").textContent = a.length ? `Schnitt ${(a.reduce((x,v)=>x+v,0)/a.length).toFixed(1).replace(".", ",")} Punkte aus ${a.length} Fächern` : "Noch keine Noten in diesem Halbjahr";
+}
+function speichereNoten(){ put("noten", "daten", N()); }
+$("#n-tab").addEventListener("click", e => {
+  const c = e.target.closest("button[data-c]"); if (c && !c.disabled){ const [fid, h] = c.dataset.c.split("|"); oeffneHJ(h, fid); return; }
+  const k = e.target.closest("[data-hj]"); if (k) oeffneHJ(k.dataset.hj);
+});
+$("#n-back").onclick = () => { offenHJ = null; $("#n-sheet").hidden = true; };
+$("#n-hjnav").addEventListener("click", e => { const b = e.target.closest("[data-hjgo]"); if (b) oeffneHJ(b.dataset.hjgo); });
+$("#n-faecher").addEventListener("click", e => {
+  const add = e.target.closest("[data-add]"), del = e.target.closest("[data-del]");
+  if (!add && !del) return;
+  const [fid, h, feld] = (add || del).dataset[add ? "add" : "del"].split("|"), en = eintrag(fid+"|"+h);
+  if (add) (en[feld] ||= []).push({art: feld === "prakt" ? "Sonstiges" : "mündlich", p: ""});
+  else en[feld].splice(+del.dataset.i, 1);
+  speichereNoten(); const y = window.scrollY; oeffneHJ(offenHJ); window.scrollTo(0, y);
+});
+$("#n-faecher").addEventListener("change", e => {
+  const t = e.target, pfad = t.dataset.pfad; if (!pfad) return;
+  const [fid, h, feld] = pfad.split("|"), en = eintrag(fid+"|"+h);
+  const zahl = v => v === "" ? null : Math.max(0, Math.min(15, Math.round(+v)));
+  if (t.dataset.i !== undefined){ const z = en[feld][+t.dataset.i]; if (t.dataset.feld === "art") z.art = t.value; else { z.p = zahl(t.value); t.value = z.p ?? ""; } }
+  else { en[feld] = zahl(t.value); t.value = en[feld] ?? ""; if (feld === "direkt" && en.direkt === null) delete en.direkt; }
+  speichereNoten();
 });
 $("#n-ziel").addEventListener("input", e => { N().ziel = +e.target.value; renderNoten(); });
 $("#n-ziel").addEventListener("change", e => put("noten", "daten", {...N(), ziel: +e.target.value}));
