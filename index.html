@@ -181,8 +181,11 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
   <h1>Noten</h1>
   <div class="sub">Abi-Rechner G9 Bayern · 40 Halbjahre + 5 Prüfungen</div>
   <div class="abi">
-    <div class="muted" id="n-label">Dein Abi-Schnitt (Prognose)</div>
-    <div class="row" style="align-items:flex-end"><span class="big" id="n-schnitt">–</span><span class="muted grow" id="n-punkte" style="text-align:right"></span></div>
+    <div class="muted" id="n-hjlabel">Aktuelles Halbjahr</div>
+    <div class="row" style="align-items:flex-end"><span class="big" id="n-hj">–</span><span class="muted grow" id="n-hjsub" style="text-align:right"></span></div>
+    <div class="row" style="margin-top:14px;padding-top:12px;border-top:1px solid #ffffff26"><span class="grow">Alle Halbjahre</span><b id="n-alle">–</b></div>
+    <div class="row" style="margin-top:6px"><span class="grow">Abi-Schnitt <span class="muted">(beste Einbringung)</span></span><b id="n-schnitt" style="font-size:22px">–</b></div>
+    <div class="muted" id="n-punkte" style="font-size:13px;text-align:right"></div>
     <div class="scale" id="n-scale"><b id="n-zielmark"></b><i id="n-mark"></i></div>
     <div class="ticks"><span>1,0</span><span>2,0</span><span>3,0</span><span>4,0</span></div>
     <div class="kpis"><div><span class="muted">Block I</span><b id="n-b1">–</b></div><div><span class="muted">Block II</span><b id="n-b2">–</b></div><div><span class="muted">Unter 5</span><b id="n-u5">–</b></div></div>
@@ -602,7 +605,23 @@ function renderNoten(){
   if (document.activeElement !== $("#n-sa")) $("#n-sa").value = d.sa ?? "";
   const b2 = Pr.reduce((a,p) => a + (p.p4 || 0), 0), P = E.b1 + b2, n = note(P);
   $("#n-schnitt").textContent = fmt(n);
-  $("#n-punkte").textContent = `${P} / 900 Punkte`;
+  // Halbjahres- und Gesamtschnitt aus echten Noten
+  const jetzt = new Date(), y = jetzt.getFullYear(), m = jetzt.getMonth() + 1, tag = jetzt.getDate();
+  const erstesHJ = m >= 8 || m === 1 || (m === 2 && tag < 15);
+  const schulJahrStart = m >= 8 ? y : y - 1;
+  const stufe = schulJahrStart >= 2026 ? "13" : "12";
+  const aktHJ = `${stufe}/${erstesHJ ? 1 : 2}`;
+  const echte = h => NF.flatMap(f => HJ.filter(x => !h || x === h).map(x => d.cells[f.id+"|"+x]).filter(v => v !== undefined && v !== ""));
+  const avg = a => a.length ? a.reduce((x,v) => x + +v, 0) / a.length : null;
+  const zuNote = p => Math.min(6, Math.max(1, (17 - p) / 3));
+  const hjW = avg(echte(aktHJ)), alleW = avg(echte(null));
+  const zeigHJ = hjW !== null;
+  $("#n-hjlabel").textContent = zeigHJ ? `Aktuelles Halbjahr (${aktHJ})` : `Alle Halbjahre (in ${aktHJ} noch keine Noten)`;
+  const haupt = zeigHJ ? hjW : alleW;
+  $("#n-hj").textContent = haupt === null ? "–" : haupt.toFixed(1).replace(".", ",") + " P";
+  $("#n-hjsub").textContent = haupt === null ? "" : `≈ Note ${fmt(zuNote(haupt))} · ${zeigHJ ? echte(aktHJ).length : echte(null).length} Fächer`;
+  $("#n-alle").textContent = alleW === null ? "–" : `${alleW.toFixed(1).replace(".", ",")} P ≈ ${fmt(zuNote(alleW))}`;
+  $("#n-punkte").textContent = `${P} / 900 Punkte · offene Halbjahre aus deinem Fachschnitt hochgerechnet`;
   $("#n-b1").textContent = `${E.b1} / 600`; $("#n-b2").textContent = `${b2} / 300`; $("#n-u5").textContent = `${E.unter5} / 8`;
   const pos = x => `${(x - 1) / 3 * 100}%`;
   $("#n-mark").style.left = pos(n);
