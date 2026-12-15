@@ -151,6 +151,63 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
   </div>
 </div>
 
+<!-- NOTEN -->
+<style>
+.abi{margin-top:18px;border-radius:20px;background:var(--ink);color:#fff;padding:20px}
+.abi .big{font-size:56px;font-weight:700;line-height:1;letter-spacing:-.03em}
+.abi .muted{color:#c9ced8}
+.scale{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#22c55e,#eab308 55%,#ef4444);margin:18px 0 6px}
+.scale i{position:absolute;top:-6px;width:4px;height:22px;border-radius:2px;background:#fff;transform:translateX(-2px);transition:left .3s}
+.scale b{position:absolute;top:-6px;width:2px;height:22px;background:#ffffff80}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:#c9ced8}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.kpis div{background:#ffffff14;border-radius:12px;padding:8px 10px}.kpis b{display:block;font-size:18px}
+.ziel input[type=range]{width:100%;min-height:0;padding:0;border:0;accent-color:var(--acc)}
+.nt{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:14px}
+.nt th{font-weight:600;color:var(--soft);font-size:12px;text-align:center;padding:2px}
+.nt th:first-child{text-align:left}
+.nt td{padding:0 2px}.nt td:first-child{font-weight:600;white-space:nowrap;padding-right:6px}
+.nt td small{display:block;font-weight:400;color:var(--soft);font-size:11px}
+.nt input{width:100%;min-width:40px;min-height:40px;padding:4px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums;border-radius:10px}
+.nt input.ein{border-color:var(--acc);background:#eff6ff;font-weight:700}
+.nt input.raus{color:#9ca3af;text-decoration:line-through}
+.nt input.prog::placeholder{color:#93a3c4;font-style:italic}
+.nt input:disabled{background:var(--tint);border-color:transparent}
+.chk{display:grid;gap:6px}.chk div{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.chk .ok::before{content:"✓";color:#16a34a;font-weight:700}.chk .no::before{content:"✕";color:var(--warn);font-weight:700}.chk .of::before{content:"○";color:var(--soft)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--soft);margin-top:8px}
+</style>
+<section class="wrap tab" id="t-noten" hidden>
+  <h1>Noten</h1>
+  <div class="sub">Abi-Rechner G9 Bayern · 40 Halbjahre + 5 Prüfungen</div>
+  <div class="abi">
+    <div class="muted" id="n-label">Dein Abi-Schnitt (Prognose)</div>
+    <div class="row" style="align-items:flex-end"><span class="big" id="n-schnitt">–</span><span class="muted grow" id="n-punkte" style="text-align:right"></span></div>
+    <div class="scale" id="n-scale"><b id="n-zielmark"></b><i id="n-mark"></i></div>
+    <div class="ticks"><span>1,0</span><span>2,0</span><span>3,0</span><span>4,0</span></div>
+    <div class="kpis"><div><span class="muted">Block I</span><b id="n-b1">–</b></div><div><span class="muted">Block II</span><b id="n-b2">–</b></div><div><span class="muted">Unter 5</span><b id="n-u5">–</b></div></div>
+  </div>
+  <div class="card ziel" style="margin-top:12px">
+    <div class="row"><b class="grow">Mein Ziel</b><b id="n-zielwert">2,0</b></div>
+    <input type="range" id="n-ziel" min="1" max="4" step="0.1" value="2" aria-label="Wunschschnitt">
+    <div class="muted" id="n-brauche"></div>
+  </div>
+  <h2>Halbjahre</h2>
+  <div class="scroll"><table class="nt" id="n-tab"></table></div>
+  <div class="legend"><span><b style="color:var(--acc)">blau</b> = wird eingebracht</span><span><s>durchgestrichen</s> = zählt nicht</span><span><i>grau</i> = Prognose</span></div>
+  <div class="card" style="margin-top:10px;display:grid;gap:6px">
+    <div class="row"><b class="grow">Seminararbeit + Präsentation</b><input id="n-sa" type="number" inputmode="numeric" min="0" max="30" placeholder="0–30" style="width:90px;text-align:center"></div>
+    <div class="muted">Zählt wie 2 Halbjahre (max. 30 Punkte).</div>
+    <div class="muted" id="n-option"></div>
+  </div>
+  <h2>Abiturprüfung</h2>
+  <div class="scroll"><table class="nt" id="n-abi"></table></div>
+  <div class="muted">Mündliche Zusatzprüfung nur in schriftlichen Fächern: Ergebnis = (2 × schriftlich + mündlich) ÷ 3. Jede Prüfung zählt vierfach.</div>
+  <h2>Zulassung & Bestehen</h2>
+  <div class="chk" id="n-chk"></div>
+  <p class="muted" style="margin-top:16px">Berechnet nach GSO Bayern (G9): Einbringung nach Anlage 10, Zulassung § 44, Bestehen § 54, Notentabelle Anlage 13. Ohne Gewähr – im Zweifel die Oberstufenkoordination fragen.</p>
+</section>
+
 <!-- ROUTINEN -->
 <style>
 .rt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center}
@@ -191,7 +248,7 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 
 <!-- TAB-LEISTE -->
 <style>
-.tabs{position:fixed;left:0;right:0;bottom:0;background:#fffffff2;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#fffffff2;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 .tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:11px;font-weight:600;color:var(--soft);cursor:pointer;min-height:52px}
 .tabs button[aria-current=page]{color:var(--ink)}
 .tabs svg.i{width:24px;height:24px}
@@ -217,6 +274,7 @@ const ICONS = {
   kalender:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   schule:'<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v5c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3v-5"/>',
   gym:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+  noten:'<path d="M5 19.5V9M10 19.5V4.5M15 19.5v-7M20 19.5v-11"/>',
   routinen:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   business:'<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 13h17"/>',
   mathe:'<path d="M17 5H7l5 7-5 7h10"/>',
@@ -234,11 +292,11 @@ const ICONS = {
 let F = {};
 const ZEIT = ["","08:05","08:50","09:50","10:35","11:35","12:20","13:15","14:00","14:45","15:30","16:15"];
 const ENDE = ["","08:50","09:35","10:35","11:20","12:20","13:05","14:00","14:45","15:30","16:15","17:00"];
-let PLAN = {}, SPLIT = {}, GYMTAGE = [], PRAEFIX = {};
+let PLAN = {}, SPLIT = {}, GYMTAGE = [], PRAEFIX = {}, NF = [];
 
 /* ---------- Speicher: privates GitHub-Repo ---------- */
 const REPO = "Julian-sc08/schul-push", API = `https://api.github.com/repos/${REPO}/contents/`;
-const KEYS = ["events","exams","uebungen","logs","gymlog","routine","rlog","biz"];
+const KEYS = ["events","exams","uebungen","logs","gymlog","routine","rlog","biz","noten"];
 const S = { status:{} }; KEYS.forEach(k => S[k] = {});
 let TOKEN = ""; try { TOKEN = localStorage.getItem("planer-token") || ""; } catch {}
 let datenSha = null, saveTimer = null, laden = false;
@@ -284,7 +342,7 @@ function alleExams(){
 }
 
 /* ---------- Tabs ---------- */
-const TABS = [["kalender","Kalender"],["schule","Schule"],["gym","Gym"],["routinen","Routinen"],["business","Business"]];
+const TABS = [["kalender","Kalender"],["schule","Schule"],["noten","Noten"],["gym","Gym"],["routinen","Routinen"],["business","Business"]];
 $("#tabs").innerHTML = TABS.map(([k,n]) => `<button data-t="${k}">${ico(ICONS[k])}${n}</button>`).join("");
 function zeigeTab(k){
   if (!TABS.some(t => t[0] === k)) k = "kalender";
@@ -466,6 +524,135 @@ $("#rlist").addEventListener("change", e => { const c = e.target.closest("[data-
 $("#rlist").addEventListener("click", e => { const b = e.target.closest("[data-rr]"); if (b) del("routine", b.dataset.rr); });
 $("#r-form").addEventListener("submit", e => { e.preventDefault(); put("routine", uid(), {name:$("#r-name").value.trim(), typ:$("#r-typ").value, zeit:$("#r-zeit").value, menge:$("#r-menge").value.trim(), grund:$("#r-grund").value.trim()}); e.target.reset(); $("#r-zeit").value = "20:00"; });
 
+/* ---------- Noten / Abi-Rechner ---------- */
+const HJ = ["12/1","12/2","13/1","13/2"];
+const N = () => S.noten.daten || (S.noten.daten = {cells:{}, abi:{}, sa:null, ziel:2});
+const note = P => Math.min(4, Math.max(1, Math.floor((17/3 - P/180) * 10 + 1e-9) / 10));
+const pMin = t => Math.round((17/3 - t - 0.1) * 180) + 1;
+const fmt = x => x.toFixed(1).replace(".", ",");
+function zellen(proj){
+  const d = N(), alle = [];
+  let summe = 0, anz = 0;
+  NF.forEach(f => HJ.forEach(h => { const v = d.cells[f.id+"|"+h]; if (v !== undefined && v !== "" && f.id !== "Chor") { summe += +v; anz++; } }));
+  const gesamt = anz ? summe/anz : 8;
+  NF.forEach(f => {
+    const echt = HJ.filter(h => !f.nur || f.nur.includes(h)).map(h => ({f, h, v: d.cells[f.id+"|"+h]}));
+    const bek = echt.filter(c => c.v !== undefined && c.v !== "");
+    const schnitt = bek.length ? bek.reduce((a,c) => a + +c.v, 0)/bek.length : gesamt;
+    echt.forEach(c => { const p = c.v === undefined || c.v === ""; if (p && (!proj || f.pflicht === 0)) return; alle.push({f:c.f, h:c.h, v: p ? Math.round(schnitt) : +c.v, prog: p}); });
+  });
+  return {alle, gesamt};
+}
+function einbringung(proj){
+  const {alle, gesamt} = zellen(proj), d = N();
+  let gezaehlt = [], rest = [];
+  NF.forEach(f => {
+    const z = alle.filter(c => c.f === f).sort((a,b) => b.v - a.v);
+    gezaehlt.push(...z.slice(0, f.pflicht)); rest.push(...z.slice(f.pflicht).filter(c => !f.max || z.indexOf(c) < f.max));
+  });
+  const saWert = d.sa !== null && d.sa !== "" && d.sa !== undefined ? +d.sa : (proj ? Math.round(gesamt*2) : null);
+  const saAnz = saWert === null ? 0 : 2;
+  const frei = 40 - NF.reduce((a,f) => a + f.pflicht, 0) - 2;
+  rest.sort((a,b) => b.v - a.v);
+  const plus = rest.slice(0, Math.max(0, frei)); gezaehlt.push(...plus); rest = rest.slice(plus.length);
+  // Optionsregel: eine Pflicht-HJL eines erlaubten Fachs durch eine bessere aus einem anderen Fach ersetzen
+  let option = null;
+  NF.filter(f => f.opt).forEach(f => {
+    const eig = gezaehlt.filter(c => c.f === f).sort((a,b) => a.v - b.v)[0];
+    const nw = NF.filter(x => x.nw); if (f.nw && gezaehlt.filter(c => c.f.nw).length - 1 < 4) return;
+    const best = rest.filter(c => c.f !== f && !(c.f.max && gezaehlt.filter(x => x.f === c.f).length >= c.f.max))[0];
+    if (eig && best && best.v - eig.v > (option ? option.gain : 0)) option = {raus:eig, rein:best, gain:best.v - eig.v};
+  });
+  if (option){ gezaehlt = gezaehlt.filter(c => c !== option.raus).concat(option.rein); }
+  const b1 = gezaehlt.reduce((a,c) => a + c.v, 0) + (saWert || 0);
+  const unter5 = gezaehlt.filter(c => c.v < 5).length + (saWert !== null && saWert/2 < 5 ? 2 : 0);
+  return {gezaehlt, b1, unter5, saWert, option, gesamt, alle};
+}
+function pruefungen(proj, gesamt, alle){
+  const d = N(), out = [];
+  NF.filter(f => f.abi).forEach(f => {
+    const a = d.abi[f.id] || {}, sv = a.s === undefined || a.s === "" ? null : +a.s, mv = a.m === undefined || a.m === "" ? null : +a.m;
+    let erg = sv === null ? null : (f.abi === "s" && mv !== null ? (2*sv + mv)/3 : sv);
+    let prog = false;
+    if (erg === null && proj){ const z = alle.filter(c => c.f === f); erg = z.length ? z.reduce((x,c) => x + c.v, 0)/z.length : gesamt; prog = true; }
+    out.push({f, sv, mv, erg: erg === null ? null : erg, p4: erg === null ? null : Math.round(erg * 4), prog});
+  });
+  return out;
+}
+function renderNoten(){
+  if (!NF.length || !S.noten) return;
+  const d = N(), tab = $("#n-tab");
+  if (!tab.dataset.ok){
+    tab.innerHTML = `<tr><th>Fach</th>${HJ.map(h => `<th>${h}</th>`).join("")}</tr>` + NF.map(f => `<tr><td>${esc(f.name)}<small>${f.abi ? (f.abi==="s"?"Abi schriftl. · ":"Abi mündl. · ") : ""}${f.pflicht ? f.pflicht+" Pflicht" : "freiwillig"}</small></td>${HJ.map(h => `<td><input type="number" inputmode="numeric" min="0" max="15" data-c="${f.id}|${h}" aria-label="${esc(f.name)} ${h}" ${f.nur && !f.nur.includes(h) ? "disabled" : ""}></td>`).join("")}</tr>`).join("");
+    $("#n-abi").innerHTML = `<tr><th>Prüfung</th><th>schriftl.</th><th>mündl.</th><th>×4</th></tr>` + NF.filter(f => f.abi).map(f => `<tr><td>${esc(f.name)}<small>${f.abi==="s"?"schriftlich":"mündlich"}</small></td><td><input type="number" inputmode="numeric" min="0" max="15" data-a="${f.id}|s" aria-label="${esc(f.name)} Prüfung"></td><td><input type="number" inputmode="numeric" min="0" max="15" data-a="${f.id}|m" aria-label="${esc(f.name)} mündliche Zusatzprüfung" ${f.abi==="s" ? 'placeholder="opt."' : "disabled"}></td><td class="muted" style="text-align:center" data-p4="${f.id}"></td></tr>`).join("");
+    tab.dataset.ok = 1;
+  }
+  const E = einbringung(true), Pr = pruefungen(true, E.gesamt, E.alle);
+  const ein = new Set(E.gezaehlt.map(c => c.f.id+"|"+c.h));
+  tab.querySelectorAll("input[data-c]").forEach(inp => {
+    const k = inp.dataset.c, v = d.cells[k], c = E.alle.find(x => x.f.id+"|"+x.h === k);
+    if (document.activeElement !== inp) inp.value = v ?? "";
+    inp.placeholder = c && c.prog ? String(c.v) : "";
+    inp.classList.toggle("prog", !!(c && c.prog));
+    inp.classList.toggle("ein", ein.has(k) && !(c && c.prog));
+    inp.classList.toggle("raus", !ein.has(k) && v !== undefined && v !== "");
+  });
+  document.querySelectorAll("#n-abi input[data-a]").forEach(inp => { const [id,t] = inp.dataset.a.split("|"); if (document.activeElement !== inp) inp.value = d.abi[id]?.[t] ?? ""; });
+  Pr.forEach(p => { const el = document.querySelector(`[data-p4="${p.f.id}"]`); el.textContent = p.p4 === null ? "–" : (p.prog ? "~" : "") + p.p4; });
+  if (document.activeElement !== $("#n-sa")) $("#n-sa").value = d.sa ?? "";
+  const b2 = Pr.reduce((a,p) => a + (p.p4 || 0), 0), P = E.b1 + b2, n = note(P);
+  $("#n-schnitt").textContent = fmt(n);
+  $("#n-punkte").textContent = `${P} / 900 Punkte`;
+  $("#n-b1").textContent = `${E.b1} / 600`; $("#n-b2").textContent = `${b2} / 300`; $("#n-u5").textContent = `${E.unter5} / 8`;
+  const pos = x => `${(x - 1) / 3 * 100}%`;
+  $("#n-mark").style.left = pos(n);
+  const ziel = +(d.ziel || 2); $("#n-ziel").value = ziel; $("#n-zielwert").textContent = fmt(ziel); $("#n-zielmark").style.left = pos(ziel);
+  // benötigter Schnitt in allem, was noch offen ist
+  const E0 = einbringung(false), Pr0 = pruefungen(false, 0, []);
+  const offenHJ = 40 - E0.gezaehlt.length - (E0.saWert === null ? 2 : 0) , offenPr = Pr0.filter(p => p.erg === null).length;
+  const fest = E0.b1 + Pr0.reduce((a,p) => a + (p.p4 || 0), 0), braucht = pMin(ziel) - fest, gewicht = offenHJ + 4*offenPr;
+  let txt;
+  if (braucht <= 0) txt = `Ziel ${fmt(ziel)} ist mit deinen bisherigen Punkten schon sicher.`;
+  else if (!gewicht) txt = `Es ist nichts mehr offen – Ziel ${fmt(ziel)} ${P >= pMin(ziel) ? "erreicht" : "nicht erreicht"}.`;
+  else { const x = braucht / gewicht; txt = x > 15 ? `Für ${fmt(ziel)} bräuchtest du ${x.toFixed(1).replace(".",",")} Punkte im Schnitt – nicht mehr erreichbar.` : `Für ${fmt(ziel)} brauchst du im Schnitt <b>${x.toFixed(1).replace(".",",")} Punkte</b> in den ${offenHJ} offenen Halbjahren und ${offenPr} Prüfungen.`; }
+  $("#n-brauche").innerHTML = txt;
+  $("#n-option").textContent = E.option ? `Optionsregel: ${E.option.raus.f.name} ${E.option.raus.h} (${E.option.raus.v}) wird durch ${E.option.rein.f.name} ${E.option.rein.h} (${E.option.rein.v}) ersetzt (+${E.option.gain}).` : "Optionsregel: lohnt sich gerade nicht.";
+  // Prüfungen
+  const fach = id => E.alle.filter(c => c.f.id === id).reduce((a,c) => a + c.v, 0);
+  const dml = fach("D") + fach("M") + fach("SpLK"), abi5 = NF.filter(f => f.abi).reduce((a,f) => a + fach(f.id), 0);
+  const p4 = id => Pr.find(p => p.f.id === id)?.p4 ?? 0;
+  const ueber20 = Pr.filter(p => (p.p4||0) >= 20), dmlu20 = ["D","M","SpLK"].some(id => p4(id) >= 20);
+  const drei = ["D","M","E"].map(p4), unter16 = drei.filter(x => x < 16).length;
+  const felder = {}; Pr.forEach(p => { if (p.f.feld) (felder[p.f.feld] ||= []).push(p.p4||0); });
+  const feldOk = Object.values(felder).every(a => a.filter(x => x < 16).length <= 1);
+  const chk = [
+    [dml >= 48, `Deutsch + Mathe + Leistungsfach: ${dml} von mind. 48 Punkten`],
+    [abi5 >= 100, `5 Abiturfächer (20 Halbjahre): ${abi5} von mind. 100`],
+    [E.b1 >= 200, `Block I: ${E.b1} von mind. 200`],
+    [E.unter5 <= 8, `Halbjahre unter 5 Punkten: ${E.unter5} (max. 8)`],
+    [!E.gezaehlt.some(c => c.v < 1), "Keine eingebrachte 0 Punkte"],
+    [E.saWert === null ? null : E.saWert >= 9, `Seminararbeit: ${E.saWert ?? "–"} von mind. 9`],
+    [b2 >= 100, `Block II: ${b2} von mind. 100`],
+    [Pr.every(p => (p.p4||0) >= 4), "Jede Prüfung mind. 4 Punkte (vierfach)"],
+    [ueber20.length >= 3 && dmlu20, "Mind. 3 Prüfungen ≥ 20, darunter D, M oder LF"],
+    [drei.reduce((a,b) => a+b, 0) >= 40 && unter16 <= 1, `Deutsch + Mathe + Englisch: ${drei.reduce((a,b)=>a+b,0)} von mind. 40, nur einmal unter 16`],
+    [feldOk, "Pro Aufgabenfeld nur einmal unter 16"],
+    [P >= 300, `Gesamt: ${P} von mind. 300`]
+  ];
+  $("#n-chk").innerHTML = chk.map(([ok,t]) => `<div class="${ok === null ? "of" : ok ? "ok" : "no"}">${esc(t)}</div>`).join("") + '<div class="muted" style="font-size:12px">Mit Prognose für offene Halbjahre und Prüfungen gerechnet.</div>';
+}
+$("#t-noten").addEventListener("change", e => {
+  const d = N(), t = e.target;
+  const wert = v => v === "" ? undefined : Math.max(0, Math.min(t.id === "n-sa" ? 30 : 15, Math.round(+v)));
+  if (t.dataset.c){ const v = wert(t.value); if (v === undefined) delete d.cells[t.dataset.c]; else d.cells[t.dataset.c] = v; t.value = v ?? ""; }
+  else if (t.dataset.a){ const [id,k] = t.dataset.a.split("|"); const v = wert(t.value); d.abi[id] = {...(d.abi[id]||{})}; if (v === undefined) delete d.abi[id][k]; else d.abi[id][k] = v; t.value = v ?? ""; }
+  else if (t.id === "n-sa"){ const v = wert(t.value); d.sa = v ?? null; t.value = v ?? ""; }
+  else return;
+  put("noten", "daten", d);
+});
+$("#n-ziel").addEventListener("input", e => { N().ziel = +e.target.value; renderNoten(); });
+$("#n-ziel").addEventListener("change", e => put("noten", "daten", {...N(), ziel: +e.target.value}));
+
 /* ---------- Business ---------- */
 const STAT = ["Idee","Läuft","Pausiert","Erledigt"];
 function renderBiz(){
@@ -492,6 +679,7 @@ function renderBiz(){
 $("#biz-form").addEventListener("submit", e => { e.preventDefault(); const n = $("#biz-name").value.trim(); if (!n) return; put("biz", uid(), {name:n, status:"Idee", notes:"", created:Date.now()}); e.target.reset(); });
 
 function renderStatus(){
+  if (!S.status) S.status = {};
   const st = S.status.heute, istHeute = st && st.datum === ymd(heute);
   let cls = "alt", h = "<b>Noch kein Stand von heute</b><div>Kommt jeden Schultag gegen 7 Uhr aus dem Schülerportal.</div>";
   if (st && istHeute){
@@ -507,7 +695,7 @@ function renderStatus(){
   for (const id of ["#s-banner","#k-banner"]){ const el = $(id); el.className = "banner " + cls; el.innerHTML = h; }
   $("#k-banner").hidden = !(st && istHeute) || ymd(sel) !== ymd(heute);
 }
-function render(){ renderStatus(); renderKalender(); renderExams(); renderGym(); renderRoutinen(); renderBiz(); }
+function render(){ renderNoten(); renderStatus(); renderKalender(); renderExams(); renderGym(); renderRoutinen(); renderBiz(); }
 
 /* ---------- Start ---------- */
 async function laden_alles(){
@@ -515,7 +703,7 @@ async function laden_alles(){
   laden = true; status("Lädt …");
   try {
     const [c, d, st] = await Promise.all([holen("planer-config.json"), holen("planer-daten.json"), holen("status.json")]);
-    if (c.data){ F = c.data.faecher; PLAN = c.data.plan; SPLIT = c.data.split; GYMTAGE = c.data.gymtage; PRAEFIX = c.data.kurs_praefix || {}; try { localStorage.setItem("planer-config", JSON.stringify(c.data)); } catch {} }
+    if (c.data){ F = c.data.faecher; PLAN = c.data.plan; SPLIT = c.data.split; GYMTAGE = c.data.gymtage; PRAEFIX = c.data.kurs_praefix || {}; NF = c.data.noten_faecher || []; try { localStorage.setItem("planer-config", JSON.stringify(c.data)); } catch {} }
     if (d.data){ KEYS.forEach(k => S[k] = d.data[k] || {}); datenSha = d.sha; cache(); }
     if (st.data) S.status = {heute: st.data};
     $("#setup").hidden = true; status("");
@@ -527,7 +715,7 @@ async function laden_alles(){
 }
 try {
   const c = JSON.parse(localStorage.getItem("planer-config") || "null");
-  if (c){ F = c.faecher; PLAN = c.plan; SPLIT = c.split; GYMTAGE = c.gymtage; PRAEFIX = c.kurs_praefix || {}; }
+  if (c){ F = c.faecher; PLAN = c.plan; SPLIT = c.split; GYMTAGE = c.gymtage; PRAEFIX = c.kurs_praefix || {}; NF = c.noten_faecher || []; }
   const k = JSON.parse(localStorage.getItem("planer-cache") || "null");
   if (k) KEYS.forEach(x => S[x] = k[x] || {});
 } catch {}
