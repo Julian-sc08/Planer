@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Planer</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="A personal life planner app with a bottom tab bar: a calendar with a day agenda, a school tab with subject shortcuts, timetable and upcoming exams, a gym tab with the weekly split, exercises with weight, sets and reps steppers and a strength progress chart, a routines tab for daily supplements and care with times and check-offs, and a business tab for projects and to-dos. Clean white design with thin outline icons, like an iPhone productivity app.">
+<meta name="claude:search" content="A personal life planner app with a bottom tab bar: a calendar with a day agenda, a school tab with subject shortcuts, timetable and upcoming exams, a gym tab with the weekly split, exercises with weight, sets and reps steppers and a strength progress chart, a routines tab for daily supplements and care with times and check-offs, and a business tab with projects, sub-accounts, shared monthly costs split per account, income and expenses and a break-even check. Clean white design with thin outline icons, like an iPhone productivity app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -257,17 +257,33 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 
 <!-- BUSINESS -->
 <style>
-.biz textarea{min-height:60px;margin-top:8px;resize:vertical}
-.biz select{width:auto;min-height:36px;padding:4px 10px;font-size:14px}
+.pcard{width:100%;text-align:left;cursor:pointer;background:#fff;display:grid;gap:6px}
+.pcard .row b{font-size:17px}
+.mini{display:flex;flex-wrap:wrap;gap:6px}
 .badd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}
+.bsheet textarea{min-height:90px;resize:vertical}
+.kz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kz div{background:var(--tint);border-radius:12px;padding:10px}
+.kz b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.kz small{color:var(--soft);font-size:12px}
+.posten{display:grid;grid-template-columns:minmax(0,1fr) 90px 110px 44px;gap:6px;align-items:center}
+.posten select,.posten input{min-height:40px;padding:4px 8px;font-size:15px}
+.ampel{font-weight:700}.ampel.gut{color:#16a34a}.ampel.schlecht{color:var(--warn)}
+.feld{display:grid;gap:4px}.feld span{font-size:13px;font-weight:600;color:var(--soft)}
 </style>
 <section class="wrap tab" id="t-business" hidden>
   <h1>Business</h1>
-  <div class="sub">Projekte, Ideen und nächste Schritte</div>
+  <div class="sub">Projekte, Accounts, Kosten und Ideen</div>
   <h2>Projekte</h2>
   <div class="list" id="biz"></div>
   <form class="badd" id="biz-form"><input id="biz-name" placeholder="Neues Projekt oder Idee" required><button class="btn pri" type="submit">Hinzufügen</button></form>
 </section>
+<div class="sheet bsheet" id="b-sheet" hidden>
+  <div class="wrap">
+    <div class="row"><button class="btn" id="b-back">‹ Zurück</button><span class="grow"></span><button class="btn" id="b-del" style="color:var(--warn)">Löschen</button></div>
+    <div id="b-body" style="margin-top:16px"></div>
+  </div>
+</div>
 
 <!-- TAB-LEISTE -->
 <style>
@@ -778,28 +794,102 @@ $("#n-ziel").addEventListener("change", e => put("noten", "daten", {...N(), ziel
 
 /* ---------- Business ---------- */
 const STAT = ["Idee","Läuft","Pausiert","Erledigt"];
-function renderBiz(){
-  const box = $("#biz"), ids = Object.keys(S.biz).sort((a,b) => (S.biz[a].created||0) - (S.biz[b].created||0));
-  box.querySelectorAll("[data-id]").forEach(el => { if (!S.biz[el.dataset.id]) el.remove(); });
-  ids.forEach(id => {
-    const x = S.biz[id];
-    let el = box.querySelector(`[data-id="${CSS.escape(id)}"]`);
-    if (!el){
-      el = document.createElement("div"); el.className = "card biz"; el.dataset.id = id;
-      el.innerHTML = `<div class="row"><b class="grow"></b><select aria-label="Status">${STAT.map(s => `<option>${s}</option>`).join("")}</select><button class="x" aria-label="Projekt löschen">×</button></div><textarea placeholder="Notizen, nächste Schritte …" aria-label="Notizen"></textarea>`;
-      el.querySelector("select").addEventListener("change", ev => put("biz", id, {...S.biz[id], status: ev.target.value}));
-      el.querySelector("textarea").addEventListener("change", ev => put("biz", id, {...S.biz[id], notes: ev.target.value}));
-      el.querySelector(".x").addEventListener("click", () => del("biz", id));
-      box.appendChild(el);
-    }
-    el.querySelector("b").textContent = x.name;
-    el.querySelector("select").value = x.status || "Idee";
-    const ta = el.querySelector("textarea"); if (document.activeElement !== ta) ta.value = x.notes || "";
-  });
-  if (!ids.length && !box.querySelector("p")) box.insertAdjacentHTML("beforeend", '<p class="muted">Noch keine Projekte.</p>');
-  if (ids.length) box.querySelector("p")?.remove();
+const eur = x => (Math.round(x*100)/100).toLocaleString("de-DE", {minimumFractionDigits:2, maximumFractionDigits:2}) + " €";
+const monatKey = d => d.slice(0,7);
+const projekte = () => Object.entries(S.biz).filter(([,x]) => !x.parent).sort((a,b) => (a[1].created||0) - (b[1].created||0));
+const accountsVon = pid => Object.entries(S.biz).filter(([,x]) => x.parent === pid).sort((a,b) => (a[1].created||0) - (b[1].created||0));
+function monatsKosten(p){ return (p.kosten || []).filter(k => k.rhythmus !== "einmalig").reduce((a,k) => a + (+k.betrag || 0), 0); }
+function accZahlen(aid){
+  const a = S.biz[aid], p = S.biz[a.parent] || {}, n = Math.max(1, accountsVon(a.parent).length), m = monatKey(ymd(heute));
+  const anteil = monatsKosten(p) / n;
+  const eigeneMonat = (a.posten || []).filter(x => x.typ === "Ausgabe" && x.rhythmus === "monatlich").reduce((s,x) => s + (+x.betrag||0), 0);
+  const ziel = anteil + eigeneMonat;
+  const ein = (a.posten || []).filter(x => x.typ === "Einnahme" && (x.datum||"").startsWith(m)).reduce((s,x) => s + (+x.betrag||0), 0);
+  const einGes = (a.posten || []).filter(x => x.typ === "Einnahme").reduce((s,x) => s + (+x.betrag||0), 0);
+  const ausGes = (a.posten || []).filter(x => x.typ === "Ausgabe").reduce((s,x) => s + (+x.betrag||0), 0);
+  return {anteil, ziel, ein, einGes, ausGes, n};
 }
-$("#biz-form").addEventListener("submit", e => { e.preventDefault(); const n = $("#biz-name").value.trim(); if (!n) return; put("biz", uid(), {name:n, status:"Idee", notes:"", created:Date.now()}); e.target.reset(); });
+function renderBiz(){
+  const box = $("#biz"), list = projekte();
+  box.innerHTML = list.length ? list.map(([id,x]) => {
+    const acc = accountsVon(id), mk = monatsKosten(x);
+    return `<button class="card pcard" data-p="${esc(id)}"><div class="row"><b class="grow">${esc(x.name)}</b><span class="pill">${esc(x.status||"Idee")}</span><span>›</span></div>
+      <div class="mini">${acc.length ? `<span class="pill">${acc.length} Account${acc.length>1?"s":""}</span>` : ""}${mk ? `<span class="pill">Kosten ${eur(mk)}/Monat</span>` : ""}${acc.length && mk ? `<span class="pill">je Account ${eur(mk/acc.length)}</span>` : ""}</div>
+      ${x.notes ? `<div class="muted">${esc(x.notes.split("\n")[0]).slice(0,120)}</div>` : ""}</button>`;
+  }).join("") : '<p class="muted">Noch keine Projekte.</p>';
+  if (offenB) renderBSheet();
+}
+let offenB = null;
+function oeffneB(id){ offenB = id; $("#b-sheet").hidden = false; renderBSheet(true); window.scrollTo(0,0); }
+function feld(lab, key, val, multi){ return `<label class="feld"><span>${lab}</span>${multi ? `<textarea data-k="${key}">${esc(val||"")}</textarea>` : `<input data-k="${key}" value="${esc(val||"")}">`}</label>`; }
+function renderBSheet(neu){
+  const id = offenB, x = S.biz[id]; if (!x){ offenB = null; $("#b-sheet").hidden = true; return; }
+  if (!neu && document.activeElement && $("#b-sheet").contains(document.activeElement) && document.activeElement.matches("input,textarea,select")) return;
+  let h = "";
+  if (!x.parent){
+    const acc = accountsVon(id), mk = monatsKosten(x), n = Math.max(1, acc.length);
+    h = `<div class="row"><input data-k="name" value="${esc(x.name)}" style="font-size:24px;font-weight:700;border:0;padding:0" aria-label="Projektname"><select data-k="status" style="width:auto">${STAT.map(st => `<option${st===(x.status||"Idee")?" selected":""}>${st}</option>`).join("")}</select></div>
+      ${x.claude ? `<a class="btn pri" href="${esc(x.claude)}" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:12px">Claude-Projekt öffnen</a>` : ""}
+      <h2>Gemeinsame Kosten</h2>
+      <div class="list" id="b-kosten">${(x.kosten||[]).map((k,i) => `<div class="posten"><input data-kost="${i}" data-f="name" value="${esc(k.name)}" aria-label="Kostenpunkt"><input data-kost="${i}" data-f="betrag" type="number" inputmode="decimal" step="0.01" value="${esc(k.betrag)}" aria-label="Betrag"><select data-kost="${i}" data-f="rhythmus" aria-label="Rhythmus"><option value="monatlich"${k.rhythmus!=="einmalig"?" selected":""}>pro Monat</option><option value="einmalig"${k.rhythmus==="einmalig"?" selected":""}>einmalig</option></select><button class="x" data-kostdel="${i}" aria-label="Löschen">×</button></div>`).join("")}</div>
+      <button class="btn" id="b-kostadd" style="margin-top:8px">+ Kosten</button>
+      <div class="kz" style="margin-top:12px"><div><small>Pro Monat</small><b>${eur(mk)}</b></div><div><small>Accounts</small><b>${acc.length}</b></div><div><small>Muss je Account machen</small><b>${eur(mk/n)}</b></div></div>
+      <h2>Accounts</h2>
+      <div class="list">${acc.map(([aid,a]) => { const z = accZahlen(aid), ok = z.ein >= z.ziel; return `<button class="card pcard" data-acc="${esc(aid)}"><div class="row"><b class="grow">${esc(a.name)}</b><span>›</span></div><div class="muted">Diesen Monat: <span class="ampel ${ok?"gut":"schlecht"}">${eur(z.ein)}</span> von ${eur(z.ziel)} nötig</div></button>`; }).join("") || '<p class="muted">Noch kein Account.</p>'}</div>
+      <form class="badd" id="b-accform"><input id="b-accname" placeholder="Neuer Account, z. B. @deinname" required><button class="btn pri" type="submit">+ Account</button></form>
+      <h2>Notizen & Pläne</h2>${feld("", "notes", x.notes, true)}
+      <h2>Link</h2>${feld("Claude-Projekt (Link)", "claude", x.claude)}`;
+  } else {
+    const p = S.biz[x.parent] || {}, z = accZahlen(id), ok = z.ein >= z.ziel;
+    h = `<div class="muted">${esc(p.name||"")}</div><input data-k="name" value="${esc(x.name)}" style="font-size:24px;font-weight:700;border:0;padding:0" aria-label="Accountname">
+      ${p.claude ? `<a class="btn pri" href="${esc(p.claude)}" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:12px">Neuen Teil im Claude-Projekt erstellen</a>` : ""}
+      <h2>Diesen Monat</h2>
+      <div class="kz"><div><small>Einnahmen</small><b class="ampel ${ok?"gut":"schlecht"}">${eur(z.ein)}</b></div><div><small>Nötig (Break-even)</small><b>${eur(z.ziel)}</b></div><div><small>Gemeinsame Kosten</small><b>${eur(z.anteil)}</b><small>1/${z.n} vom Projekt</small></div></div>
+      <div class="muted" style="margin-top:6px">Gesamt bisher: ${eur(z.einGes)} Einnahmen · ${eur(z.ausGes)} eigene Ausgaben</div>
+      <h2>Steckbrief</h2>
+      <div class="list">${feld("TikTok-Link", "link", x.link)}${feld("Nische / Thema", "nische", x.nische)}${feld("Posting-Rhythmus", "rhythmus", x.rhythmus)}</div>
+      <h2>Einnahmen & Ausgaben</h2>
+      <div class="list">${(x.posten||[]).map((k,i) => `<div class="posten"><input data-post="${i}" data-f="text" value="${esc(k.text||"")}" placeholder="${k.typ==="Einnahme"?"z. B. Creator Rewards":"z. B. Musiklizenz"}" aria-label="Beschreibung"><input data-post="${i}" data-f="betrag" type="number" inputmode="decimal" step="0.01" value="${esc(k.betrag)}" aria-label="Betrag"><input data-post="${i}" data-f="datum" type="date" value="${esc(k.datum||"")}" aria-label="Datum"><button class="x" data-postdel="${i}" aria-label="Löschen">×</button><span class="muted" style="grid-column:1/-1;font-size:12px;margin-top:-4px">${k.typ}${k.typ==="Ausgabe" ? ` · <label><input type="checkbox" data-post="${i}" data-f="monatlich" ${k.rhythmus==="monatlich"?"checked":""} style="width:auto;min-height:0"> jeden Monat</label>` : ""}</span></div>`).join("")}</div>
+      <div class="row" style="margin-top:8px;gap:8px"><button class="btn" data-neu="Einnahme">+ Einnahme</button><button class="btn" data-neu="Ausgabe">+ Ausgabe</button></div>
+      <h2>Ideen & Pläne</h2>${feld("", "notes", x.notes, true)}
+      <h2>Video-Statistik</h2><p class="muted">Kommt automatisch, sobald die TikTok-Verbindung eingerichtet ist.</p>`;
+  }
+  $("#b-body").innerHTML = h;
+}
+$("#biz").addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (b) oeffneB(b.dataset.p); });
+$("#b-back").onclick = () => { const x = S.biz[offenB]; if (x && x.parent) oeffneB(x.parent); else { offenB = null; $("#b-sheet").hidden = true; } };
+$("#b-del").onclick = e => {
+  const b = e.currentTarget; if (!b.dataset.arm){ b.dataset.arm = 1; b.textContent = "Wirklich löschen?"; setTimeout(() => { delete b.dataset.arm; b.textContent = "Löschen"; }, 3000); return; }
+  delete b.dataset.arm; b.textContent = "Löschen";
+  const x = S.biz[offenB], parent = x && x.parent;
+  if (!parent) accountsVon(offenB).forEach(([aid]) => delete S.biz[aid]);
+  del("biz", offenB);
+  if (parent) oeffneB(parent); else { offenB = null; $("#b-sheet").hidden = true; }
+};
+$("#b-sheet").addEventListener("change", e => {
+  const t = e.target, x = {...S.biz[offenB]}; if (!x.name) return;
+  if (t.dataset.k){ x[t.dataset.k] = t.value; }
+  else if (t.dataset.kost !== undefined){ x.kosten = [...(x.kosten||[])]; x.kosten[+t.dataset.kost] = {...x.kosten[+t.dataset.kost], [t.dataset.f]: t.value}; }
+  else if (t.dataset.post !== undefined){ x.posten = [...(x.posten||[])]; const p = {...x.posten[+t.dataset.post]}; if (t.dataset.f === "monatlich") p.rhythmus = t.checked ? "monatlich" : ""; else p[t.dataset.f] = t.value; x.posten[+t.dataset.post] = p; }
+  else return;
+  S.biz[offenB] = x; speichern(); renderBiz(); renderBSheet(true);
+});
+$("#b-sheet").addEventListener("click", e => {
+  const x = {...S.biz[offenB]}; if (!x.name) return;
+  const acc = e.target.closest("[data-acc]"); if (acc){ oeffneB(acc.dataset.acc); return; }
+  if (e.target.id === "b-kostadd"){ x.kosten = [...(x.kosten||[]), {name:"", betrag:"", rhythmus:"monatlich"}]; }
+  else if (e.target.dataset.kostdel !== undefined){ x.kosten = (x.kosten||[]).filter((_,i) => i !== +e.target.dataset.kostdel); }
+  else if (e.target.dataset.neu){ x.posten = [...(x.posten||[]), {typ:e.target.dataset.neu, text:"", betrag:"", datum:ymd(heute)}]; }
+  else if (e.target.dataset.postdel !== undefined){ x.posten = (x.posten||[]).filter((_,i) => i !== +e.target.dataset.postdel); }
+  else return;
+  put("biz", offenB, x); renderBSheet(true);
+});
+$("#b-sheet").addEventListener("submit", e => {
+  if (e.target.id !== "b-accform") return; e.preventDefault();
+  const n = $("#b-accname").value.trim(); if (!n) return;
+  put("biz", uid(), {name:n, parent:offenB, created:Date.now(), posten:[], notes:""}); renderBSheet(true);
+});
+$("#biz-form").addEventListener("submit", e => { e.preventDefault(); const n = $("#biz-name").value.trim(); if (!n) return; put("biz", uid(), {name:n, status:"Idee", notes:"", created:Date.now(), kosten:[]}); e.target.reset(); });
 
 function renderStatus(){
   if (!S.status) S.status = {};
