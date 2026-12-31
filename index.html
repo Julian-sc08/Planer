@@ -41,6 +41,9 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 .hw .kn{display:flex;flex-wrap:wrap;gap:8px}
 .hw button{min-height:44px;padding:0 14px;border-radius:12px;border:0;background:#1c1008;color:#fff;font-weight:600;cursor:pointer}
 .hw button.still{background:#ffffff66;color:#1c1008}
+.hw.neu{background:#2563eb;color:#fff}.hw.neu button{background:#fff;color:#1e3a8a}.hw.neu button.still{background:#ffffff33;color:#fff}
+.mlink{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--acc);text-decoration:none}.w.dunkel .mlink{color:#93c5fd}
+.mdet{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
 .hw input{background:#fff;color:#1c1008;border:0;flex:1 1 150px}
 </style>
 <div class="wrap" id="hinweise" aria-live="polite"></div>
@@ -498,16 +501,19 @@ let tagWahl = null;
 function renderHinweise(){
   const list = Object.entries(S.hinweise).filter(([,h]) => h.status === "offen").sort((a,b) => (b[1].art === "frage") - (a[1].art === "frage") || b[1].created - a[1].created);
   if (tagWahl && $("#hinweise").contains(document.activeElement)) return;
-  $("#hinweise").innerHTML = list.map(([id,h]) => `<div class="hw" data-h="${esc(id)}"><div>${esc(h.text)}</div>${
+  $("#hinweise").innerHTML = list.map(([id,h]) => `<div class="hw${h.art === "neu" ? " neu" : ""}" data-h="${esc(id)}"><div>${esc(h.text)}</div>${
     tagWahl === id ? `<form class="kn"><input type="date" min="${ymd(heute)}" required aria-label="Neuer Tag"><button type="submit">Speichern</button></form>`
-    : `<div class="kn">${h.art === "frage" ? (h.optionen||[]).map(([k,l]) => `<button data-antwort="${esc(k)}">${esc(l)}</button>`).join("") : '<button data-rueck>Rückgängig</button><button class="still" data-ok>Okay</button>'}</div>`}</div>`).join("");
+    : `<div class="kn">${h.art === "frage" ? (h.optionen||[]).map(([k,l]) => `<button data-antwort="${esc(k)}">${esc(l)}</button>`).join("") : h.art === "neu" ? '<button data-zeig>Ansehen</button><button class="still" data-ok>Okay</button>' : '<button data-rueck>Rückgängig</button><button class="still" data-ok>Okay</button>'}</div>`}</div>`).join("");
 }
 function hinweisStand(id, neu){ S.hinweise[id] = {...S.hinweise[id], ...neu}; }
 $("#hinweise").addEventListener("click", e => {
   const box = e.target.closest("[data-h]"), b = e.target.closest("button"); if (!box || !b || b.type === "submit" && b.closest("form")) return;
   const id = box.dataset.h, h = S.hinweise[id], ref = (h.ref || "").replace(/^frage:/, "");
   if (b.dataset.ok !== undefined) hinweisStand(id, {status:"gelesen"});
-  else if (b.dataset.rueck !== undefined){
+  else if (b.dataset.zeig !== undefined){
+    const i = (h.ref || "").replace(/^events:/, ""), x = S.events[i]; hinweisStand(id, {status:"gelesen"});
+    if (x){ sel = parse(x.date); monat = new Date(sel.getFullYear(), sel.getMonth(), 1); mailAuf = i; location.hash = "kalender"; zeigeTab("kalender"); }
+  } else if (b.dataset.rueck !== undefined){
     (h.vorher||[]).forEach(([c,i,o]) => { if (o === null) delete S[c][i]; else S[c][i] = c === "gymplan" ? o : {...S[c][i], ...o}; });
     if (h.sperre){ const [c,i] = h.sperre; S[c][i] = {...(S[c][i]||{}), fest:true}; }
     hinweisStand(id, {status:"rueckgaengig"});
@@ -525,13 +531,19 @@ $("#hinweise").addEventListener("submit", e => {
   S.aufgaben[ref] = {...S.aufgaben[ref], date:d, zeit:"", fest:true}; hinweisStand(id, {status:"beantwortet", antwort:"Neuer Tag: " + d}); render(); speichern();
 });
 
+/* ---------- Herkunft aus einer Mail ---------- */
+let MAILKONTO = "";
+const mailLink = q => q && /^[\w-]{5,60}$/.test(q.mail||"") ? `https://mail.google.com/mail/u/${MAILKONTO ? "?authuser=" + encodeURIComponent(MAILKONTO) : "0/"}#${q.entwurf ? "drafts" : "all"}/${q.mail}` : "";
+const mailKnopf = (q, t) => mailLink(q) ? `<a class="mlink" href="${esc(mailLink(q))}" target="_blank" rel="noopener">${t} ›</a>` : "";
+let mailAuf = null; /* aufgeklappter Termin im Kalender */
+
 /* ---------- Home ---------- */
 const WTAG = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
 const wannText = d => { const t = Math.round((parse(d) - heute) / 864e5), x = parse(d); return t === 0 ? "Heute" : t === 1 ? "Morgen" : `${WT[x.getDay()]} ${x.getDate()}.${x.getMonth()+1}.`; };
 function aufgabenZeile([id,x]){
   const key = ymd(heute), spaet = !x.done && x.date && x.date < key, bald = !x.done && x.date && x.date > key;
   const meta = [bald ? wannText(x.date) : "", x.zeit, x.dauer && !/\d+ ?min/i.test(x.text) ? x.dauer + " Min" : "", x.bereich !== "Schule" ? x.bereich : ""].filter(Boolean).map(esc).join(" · ");
-  return `<div class="hz${x.done?" fertig":""}"><input type="checkbox" id="a-${esc(id)}" data-a="${esc(id)}" ${x.done?"checked":""}><label class="grow" for="a-${esc(id)}" style="cursor:pointer"><b>${esc(x.text)}</b>${meta || spaet ? `<div class="muted">${meta}${spaet ? `${meta?" · ":""}<span class="spaet">seit ${wannText(x.date)}</span>` : ""}</div>` : ""}</label>${x.done ? `<button class="x" data-adel="${esc(id)}" aria-label="Aufgabe löschen">×</button>` : ""}</div>`;
+  return `<div class="hz${x.done?" fertig":""}"><input type="checkbox" id="a-${esc(id)}" data-a="${esc(id)}" ${x.done?"checked":""}><label class="grow" for="a-${esc(id)}" style="cursor:pointer"><b>${esc(x.text)}</b>${meta || spaet ? `<div class="muted">${meta}${spaet ? `${meta?" · ":""}<span class="spaet">seit ${wannText(x.date)}</span>` : ""}</div>` : ""}${x.quelle ? `<div class="muted">Betreff: „${esc(x.quelle.betreff)}“</div>` : ""}</label>${!x.done ? mailKnopf(x.quelle, "Öffnen") : ""}${x.done ? `<button class="x" data-adel="${esc(id)}" aria-label="Aufgabe löschen">×</button>` : ""}</div>`;
 }
 document.addEventListener("change", e => { const id = e.target.dataset?.a; if (id) put("aufgaben", id, {...S.aufgaben[id], done: e.target.checked ? ymd(heute) : ""}); });
 document.addEventListener("click", e => { const x = e.target.closest?.("[data-adel]"); if (x) del("aufgaben", x.dataset.adel); });
@@ -561,7 +573,7 @@ function renderHome(){
 
   /* Kalender: die nächsten Einträge, Ferientage zusammengefasst */
   const nk = [];
-  Object.values(S.events).forEach(x => { if (x.date >= key && !/ferien|kolloquium|abitur|schulaufgabe/i.test(x.title)) nk.push([x.date, x.time||"", x.title, ""]); });
+  Object.values(S.events).forEach(x => { if (x.date >= key && !/ferien|kolloquium|abitur|schulaufgabe/i.test(x.title)) nk.push([x.date, x.time||"", x.title, x.quelle ? "aus Mail von " + x.quelle.von : ""]); });
   aufgabenListe().forEach(([,x]) => { if (!x.done && x.date > key && x.bereich !== "Schule") nk.push([x.date, x.zeit||"", x.text, x.bereich||""]); });
   for (let i = 1; i <= 2; i++){ const d = new Date(heute); d.setDate(heute.getDate()+i); const g = gymAm(ymd(d)); if (g) nk.push([ymd(d), g.zeit, `Gym: ${g.g[1]}`, ""]); }
   nk.sort((a,b) => (a[0]+(a[1]||"99")).localeCompare(b[0]+(b[1]||"99")));
@@ -612,7 +624,7 @@ function tagesItems(d){
     const tage = Math.round((parse(x.date) - d) / 864e5), lead = F[x.fach]?.[3] || 2;
     if (tage > 0 && tage <= lead) items.push({t:"", txt:`Lernen: ${F[x.fach]?.[0]||x.fach} (${x.art} in ${tage} T.)`, art:"lernen", fach:x.fach});
   });
-  Object.entries(S.events).forEach(([id,x]) => { if (x.date === key) items.push({t:x.time||"", txt:x.title, art:"event", id}); });
+  Object.entries(S.events).forEach(([id,x]) => { if (x.date === key) items.push({t:x.time||"", txt:x.title, art:"event", id, q:x.quelle}); });
   aufgabenListe().forEach(([id,x]) => { if (x.date === key) items.push({t:x.zeit||"", txt:x.text, art:"aufgabe", sub:[x.bereich, x.done ? "erledigt" : ""].filter(Boolean).join(" · ")}); });
   Object.values(S.routine).forEach(r => items.push({t:r.zeit||"", txt:r.name, art:"abend", sub:r.menge||""}));
   items.push({t:"23:45", txt:"Ab ins Bett", art:"abend"});
@@ -639,10 +651,10 @@ function renderKalender(){
   const items = tagesItems(sel);
   $("#agenda").innerHTML = items.map(x => {
     const tag = x.art==="exam" ? '<span class="pill hot">Prüfung</span>' : x.art==="lernen" ? `<a class="pill hot" href="${P+F[x.fach][1]}">Projekt öffnen</a>` : x.art==="abend" ? '<span class="pill">Routine</span>' : x.art==="aufgabe" ? '<span class="pill">Aufgabe</span>' : "";
-    const sub = x.sub ? `<div class="muted">${esc(x.sub)}</div>` : "";
+    const sub = x.q ? (mailAuf === x.id ? `<div class="mdet">Aus der Mail von <b>${esc(x.q.von)}</b><br>Betreff: „${esc(x.q.betreff)}“<br>${mailKnopf(x.q, "Mail öffnen")}</div>` : `<div class="muted">aus Mail · antippen für Details</div>`) : x.sub ? `<div class="muted">${esc(x.sub)}</div>` : "";
     const rm = x.art==="event" ? `<button class="x" data-rm="${esc(x.id)}" aria-label="Termin löschen">×</button>` : "";
-    const go = x.art==="schule" ? ' data-go="schule"' : x.art==="gym" ? ` data-gym="${x.wd}" data-key="${x.key}"` : "";
-    const pfeil = go ? '<span class="muted" style="font-size:20px">›</span>' : "";
+    const go = x.art==="schule" ? ' data-go="schule"' : x.art==="gym" ? ` data-gym="${x.wd}" data-key="${x.key}"` : x.q ? ` data-mail="${esc(x.id)}"` : "";
+    const pfeil = go && !x.q ? '<span class="muted" style="font-size:20px">›</span>' : "";
     return `<div class="card row${go?" klick":""}"${go}><span class="t">${esc(x.t)}</span><div class="grow"><div><b>${esc(x.txt)}</b></div>${sub}</div>${tag}${rm}${pfeil}</div>`;
   }).join("");
 }
@@ -653,6 +665,7 @@ $("#m-today").onclick = () => { sel = new Date(heute); monat = new Date(heute.ge
 $("#agenda").addEventListener("click", e => {
   const b = e.target.closest("[data-rm]"); if (b) { del("events", b.dataset.rm); return; }
   if (e.target.closest("a")) return;
+  const ml = e.target.closest("[data-mail]"); if (ml) { mailAuf = mailAuf === ml.dataset.mail ? null : ml.dataset.mail; renderKalender(); return; }
   const s = e.target.closest("[data-go]"); if (s) { location.hash = s.dataset.go; zeigeTab(s.dataset.go); return; }
   const g = e.target.closest("[data-gym]"); if (g) { location.hash = "gym"; zeigeTab("gym"); oeffne(Number(g.dataset.gym), g.dataset.key); }
 });
@@ -1140,7 +1153,7 @@ async function laden_alles(){
   laden = true; status("Lädt …");
   try {
     const [c, d, st] = await Promise.all([holen("planer-config.json"), holen("planer-daten.json"), holen("status.json")]);
-    if (c.data){ F = c.data.faecher; PLAN = c.data.plan; SPLIT = c.data.split; GYMTAGE = c.data.gymtage; PRAEFIX = c.data.kurs_praefix || {}; GYMZEIT = c.data.gym_zeiten || {}; NF = c.data.noten_faecher || []; try { localStorage.setItem("planer-config", JSON.stringify(c.data)); } catch {} }
+    if (c.data){ F = c.data.faecher; PLAN = c.data.plan; SPLIT = c.data.split; GYMTAGE = c.data.gymtage; PRAEFIX = c.data.kurs_praefix || {}; GYMZEIT = c.data.gym_zeiten || {}; MAILKONTO = c.data.mail_konto || ""; NF = c.data.noten_faecher || []; try { localStorage.setItem("planer-config", JSON.stringify(c.data)); } catch {} }
     if (d.data && !laeuft){ uebernehmen(d.data); datenSha = d.sha; cache(); if (geaendert) speichern(); }
     if (st.data) S.status = {heute: st.data};
     $("#setup").hidden = true; status("");
