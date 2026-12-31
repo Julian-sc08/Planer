@@ -34,6 +34,62 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 </head>
 <body>
 
+<!-- HOME -->
+<style>
+.hkopf{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.wg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.w{border:1px solid var(--line);border-radius:22px;padding:16px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.w.breit{grid-column:1/-1}
+.w .wt{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--soft)}
+.w .wt svg.i{width:18px;height:18px}
+.w .gross{font-size:20px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+.w .zahl{font-size:40px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.w.dunkel{background:var(--ink);color:#fff;border-color:var(--ink)}.w.dunkel .muted,.w.dunkel .wt{color:#c9ced8}
+.w.blau{background:var(--acc);color:#fff;border-color:var(--acc)}.w.blau .muted,.w.blau .wt{color:#dbe6ff}
+.w.auf{cursor:pointer}
+.balken{height:6px;border-radius:3px;background:#ffffff26;overflow:hidden;margin:4px 0 6px}.balken i{display:block;height:100%;border-radius:3px;background:#fff;transition:width .3s}
+.hz{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 0}
+label.hz{cursor:pointer}
+.hz input[type=checkbox],.w input[type=checkbox]{appearance:none;width:26px;height:26px;min-height:0;padding:0;border:2px solid #9ca3af;border-radius:50%;background:none;flex:none;cursor:pointer;display:grid;place-items:center;margin:0}
+.w input[type=checkbox]:checked{background:#22c55e;border-color:#22c55e}
+.w input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.w.blau input[type=checkbox]{border-color:#fff}
+.hz.fertig b{text-decoration:line-through;opacity:.55;font-weight:500}
+.hz b{font-weight:600;line-height:1.3}
+.hz .muted{font-size:13px}
+.hz .spaet{color:#fca5a5}
+.zwi{font-size:13px;font-weight:600;color:#c9ced8;margin-top:8px}
+.hadd{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px;margin-top:8px}
+.w.dunkel .hadd input{background:#ffffff14;border-color:#ffffff26;color:#fff}.w.dunkel .hadd input::placeholder{color:#c9ced8}
+.w.dunkel .hadd button{border:0;border-radius:12px;background:#fff;color:var(--ink);font-size:22px;font-weight:600;cursor:pointer}
+.w.dunkel .x{color:#c9ced8}
+.kz2{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.kz2:first-of-type{border-top:0}.kz2 .wann{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.kz2 b{font-weight:600}
+</style>
+<section class="wrap tab" id="t-home" hidden>
+  <form class="card" id="setup" hidden style="margin-bottom:18px;display:grid;gap:10px">
+    <b>Einmalig einrichten</b>
+    <div class="muted" id="setup-msg">Gib deinen GitHub-Schlüssel ein. Er bleibt nur auf diesem Gerät gespeichert.</div>
+    <input id="setup-token" type="password" autocomplete="off" placeholder="github_pat_…" required>
+    <button class="btn pri" type="submit">Verbinden</button>
+  </form>
+  <div class="hkopf"><div><div class="sub" id="h-tag" style="margin:0"></div><h1 id="h-datum"></h1></div><span class="pill" id="h-pill" hidden></span></div>
+  <div class="wg">
+    <div class="w breit dunkel">
+      <div class="wt"><span class="grow">Heute erledigen</span><span id="h-stand"></span></div>
+      <div class="balken"><i id="h-balken" style="width:0"></i></div>
+      <div id="h-aufgaben"></div>
+      <form class="hadd" id="h-form"><input id="h-neu" placeholder="Aufgabe für heute" aria-label="Neue Aufgabe für heute" required><button type="submit" aria-label="Aufgabe hinzufügen">+</button></form>
+    </div>
+  </div>
+  <div class="wg" id="h-klein" style="margin-top:12px"></div>
+  <div class="wg" style="margin-top:12px">
+    <div class="w breit auf" data-tab="kalender"><div class="wt" id="h-kaltitel"></div><div id="h-kal"></div></div>
+    <div class="w breit auf" data-tab="business"><div class="wt" id="h-biztitel"></div><div id="h-biz"></div></div>
+  </div>
+</section>
+
 <!-- KALENDER -->
 <style>
 .mhead{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
@@ -51,13 +107,7 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 .add{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;margin-top:10px}
 .add .btn{grid-column:1/-1}
 </style>
-<section class="wrap tab" id="t-kalender">
-  <form class="card" id="setup" hidden style="margin-bottom:18px;display:grid;gap:10px">
-    <b>Einmalig einrichten</b>
-    <div class="muted" id="setup-msg">Gib deinen GitHub-Schlüssel ein. Er bleibt nur auf diesem Gerät gespeichert.</div>
-    <input id="setup-token" type="password" autocomplete="off" placeholder="github_pat_…" required>
-    <button class="btn pri" type="submit">Verbinden</button>
-  </form>
+<section class="wrap tab" id="t-kalender" hidden>
   <h1 id="k-title">Heute</h1>
   <div class="sub" id="k-sub"></div>
   <div class="banner alt" id="k-banner" hidden></div>
@@ -86,24 +136,36 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 .exadd .btn{grid-column:1/-1}
 .banner{border-radius:16px;padding:14px 16px;margin-top:16px;display:grid;gap:4px}
 .banner.ok{background:#ecfdf5;color:#065f46}.banner.warn{background:#fef2f2;color:#991b1b}.banner.alt{background:var(--tint);color:var(--soft)}
+.klapp{margin-top:8px}.klapp summary{min-height:44px;display:flex;align-items:center;font-weight:600;font-size:15px;color:var(--acc);cursor:pointer;list-style:none}
+.klapp summary::-webkit-details-marker{display:none}.klapp summary::after{content:"›";margin-left:8px;font-size:18px;transition:transform .2s}.klapp[open] summary::after{transform:rotate(90deg)}
+.w.dunkel .sadd{grid-template-columns:minmax(0,1fr) 48px}.w.dunkel .sadd #s-neu{grid-column:1/-1}.w.dunkel .sadd input[type=date]{color-scheme:dark}
+#t-schule .grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+#t-schule .fach{flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border-radius:16px}#t-schule .fach span{font-size:14px}
 .banner b{font-size:16px}.banner div{font-size:14px}
 </style>
 <section class="wrap tab" id="t-schule" hidden>
-  <h1>Schule</h1>
-  <div class="banner alt" id="s-banner"><b>Noch kein Stand von heute</b><div>Kommt jeden Schultag gegen 7 Uhr aus dem Schülerportal.</div></div>
-  <h2>Fächer</h2>
-  <div class="grid" id="faecher"></div>
+  <div class="hkopf"><h1>Schule</h1><span class="pill" id="s-pill" hidden>Ferien</span></div>
+  <div class="banner alt" id="s-banner"></div>
+  <div class="w dunkel" style="margin-top:18px">
+    <div class="wt"><span class="grow">Zu erledigen</span><span id="s-stand"></span></div>
+    <div id="s-aufgaben"></div>
+    <form class="hadd sadd" id="s-form"><input id="s-neu" placeholder="Neues To-do" aria-label="Neues Schul-To-do" required><input id="s-datum" type="date" aria-label="Bis wann, freiwillig"><button type="submit" aria-label="To-do hinzufügen">+</button></form>
+  </div>
   <h2>Prüfungen</h2>
   <div class="list" id="exams"></div>
-  <form class="exadd" id="ex-form">
-    <select id="ex-fach" aria-label="Fach"></select>
-    <input id="ex-date" type="date" required aria-label="Datum">
-    <select id="ex-art" aria-label="Art"><option>Schulaufgabe</option><option>Test</option><option>Abgabe</option><option>Referat</option></select>
-    <button class="btn pri" type="submit">Prüfung eintragen</button>
-  </form>
-  <h2>Stundenplan</h2>
-  <div class="plan" id="plan"></div>
-  <p class="muted">Räume und Vertretungen kommen jeden Morgen um 7:20 per Push.</p>
+  <details class="klapp"><summary>Prüfung eintragen</summary>
+    <form class="exadd" id="ex-form">
+      <select id="ex-fach" aria-label="Fach"></select>
+      <input id="ex-date" type="date" required aria-label="Datum">
+      <select id="ex-art" aria-label="Art"><option>Schulaufgabe</option><option>Test</option><option>Abgabe</option><option>Referat</option></select>
+      <button class="btn pri" type="submit">Eintragen</button>
+    </form>
+  </details>
+  <h2 id="s-tag"></h2>
+  <div class="card" id="s-heute"></div>
+  <details class="klapp"><summary>Ganze Woche</summary><div class="plan" id="plan" style="margin-top:8px"></div></details>
+  <h2>Lernprojekte</h2>
+  <div class="grid" id="faecher"></div>
 </section>
 
 <!-- GYM -->
@@ -287,8 +349,8 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 
 <!-- TAB-LEISTE -->
 <style>
-.tabs{position:fixed;left:0;right:0;bottom:0;background:#fffffff2;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:11px;font-weight:600;color:var(--soft);cursor:pointer;min-height:52px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#fffffff2;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:10.5px;font-weight:600;color:var(--soft);cursor:pointer;min-height:52px}
 .tabs button[aria-current=page]{color:var(--ink)}
 .tabs svg.i{width:24px;height:24px}
 #status{position:fixed;top:10px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--soft)}
@@ -310,6 +372,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7
 /* ---------- feste Daten ---------- */
 const P = "https://claude.ai/project/";
 const ICONS = {
+  home:'<path d="M4 11 12 4.5 20 11v8a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/>',
   kalender:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   schule:'<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v5c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3v-5"/>',
   gym:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
@@ -335,7 +398,7 @@ let PLAN = {}, SPLIT = {}, GYMTAGE = [], PRAEFIX = {}, NF = [];
 
 /* ---------- Speicher: privates GitHub-Repo ---------- */
 const REPO = "Julian-sc08/schul-push", API = `https://api.github.com/repos/${REPO}/contents/`;
-const KEYS = ["events","exams","uebungen","logs","gymlog","routine","rlog","biz","noten"];
+const KEYS = ["events","exams","uebungen","logs","gymlog","routine","rlog","biz","noten","aufgaben"];
 const S = { status:{} }; KEYS.forEach(k => S[k] = {});
 let TOKEN = ""; try { TOKEN = localStorage.getItem("planer-token") || ""; } catch {}
 let datenSha = null, saveTimer = null, laden = false;
@@ -351,22 +414,47 @@ async function holen(pfad){
   return {data: JSON.parse(dec(j.content)), sha: j.sha};
 }
 function cache(){ try { const c = {}; KEYS.forEach(k => c[k] = S[k]); localStorage.setItem("planer-cache", JSON.stringify(c)); } catch {} }
+/* BASIS = letzter gemeinsamer Stand mit GitHub. Damit bleiben beim Speichern auch Einträge erhalten, die der Lebens-Assistent inzwischen gemacht hat. */
+let BASIS = {}, REST = {}, geaendert = false, aenderung = 0;
+const kopie = o => JSON.parse(JSON.stringify(o));
+const merkeBasis = d => { BASIS = {}; KEYS.forEach(k => BASIS[k] = kopie(d[k] || {})); };
+const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function uebernehmen(d){
+  REST = {}; Object.keys(d).forEach(k => { if (!KEYS.includes(k)) REST[k] = d[k]; });
+  KEYS.forEach(k => {
+    const fern = d[k] || {}, basis = BASIS[k] || {}, neu = {...fern};
+    if (geaendert) new Set([...Object.keys(S[k]), ...Object.keys(basis)]).forEach(id => {
+      if (gleich(S[k][id], basis[id])) return;
+      if (S[k][id] === undefined) delete neu[id]; else neu[id] = S[k][id];
+    });
+    S[k] = neu;
+  });
+  merkeBasis(d);
+}
 function speichern(){
-  cache(); clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    if (!TOKEN) return;
-    const daten = {}; KEYS.forEach(k => daten[k] = S[k]);
-    for (let versuch = 0; versuch < 2; versuch++){
-      try {
-        status("Speichert …");
-        const r = await fetch(API + "planer-daten.json", {method:"PUT", headers:{Authorization:"Bearer " + TOKEN, Accept:"application/vnd.github+json"},
-          body: JSON.stringify({message:"Planer aktualisiert", branch:"main", content: enc(JSON.stringify(daten, null, 1)), ...(datenSha ? {sha: datenSha} : {})})});
-        if (r.status === 409 || r.status === 422){ datenSha = (await holen("planer-daten.json")).sha; continue; }
-        if (!r.ok) throw new Error(r.status);
-        datenSha = (await r.json()).content.sha; status(""); return;
-      } catch(e){ status("Nicht gespeichert – keine Verbindung?"); return; }
+  geaendert = true; aenderung++; cache(); clearTimeout(saveTimer);
+  saveTimer = setTimeout(hochladen, 1200);
+}
+let laeuft = false;
+async function hochladen(){
+  if (!TOKEN) return;
+  if (laeuft){ clearTimeout(saveTimer); saveTimer = setTimeout(hochladen, 600); return; }
+  laeuft = true;
+  try {
+    for (let versuch = 0; versuch < 4; versuch++){
+      status("Speichert …");
+      if (!datenSha){ const f = await holen("planer-daten.json"); datenSha = f.sha; if (f.data){ uebernehmen(f.data); cache(); render(); } }
+      const daten = {...REST}; KEYS.forEach(k => daten[k] = S[k]);
+      const text = JSON.stringify(daten, null, 1), stand = aenderung;
+      const r = await fetch(API + "planer-daten.json", {method:"PUT", headers:{Authorization:"Bearer " + TOKEN, Accept:"application/vnd.github+json"},
+        body: JSON.stringify({message:"Planer aktualisiert", branch:"main", content: enc(text), ...(datenSha ? {sha: datenSha} : {})})});
+      if (r.status === 409 || r.status === 422){ datenSha = null; continue; }
+      if (!r.ok) throw new Error(r.status);
+      datenSha = (await r.json()).content.sha; merkeBasis(JSON.parse(text)); if (stand === aenderung) geaendert = false; status(""); return;
     }
-  }, 1200);
+    status("Nicht gespeichert – bitte noch einmal versuchen");
+  } catch(e){ status("Nicht gespeichert – keine Verbindung?"); }
+  finally { laeuft = false; }
 }
 function put(coll, id, obj){ S[coll][id] = obj; render(); speichern(); }
 function del(coll, id){ delete S[coll][id]; render(); speichern(); }
@@ -381,10 +469,10 @@ function alleExams(){
 }
 
 /* ---------- Tabs ---------- */
-const TABS = [["kalender","Kalender"],["schule","Schule"],["noten","Noten"],["gym","Gym"],["routinen","Routinen"],["business","Business"]];
+const TABS = [["home","Home"],["kalender","Kalender"],["schule","Schule"],["noten","Noten"],["gym","Gym"],["routinen","Routinen"],["business","Business"]];
 $("#tabs").innerHTML = TABS.map(([k,n]) => `<button data-t="${k}">${ico(ICONS[k])}${n}</button>`).join("");
 function zeigeTab(k){
-  if (!TABS.some(t => t[0] === k)) k = "kalender";
+  if (!TABS.some(t => t[0] === k)) k = "home";
   TABS.forEach(([t]) => { $("#t-"+t).hidden = t !== k; });
   document.querySelectorAll("#tabs button").forEach(b => { if (b.dataset.t === k) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   window.scrollTo(0,0);
@@ -392,18 +480,80 @@ function zeigeTab(k){
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { location.hash = b.dataset.t; zeigeTab(b.dataset.t); } });
 window.addEventListener("hashchange", () => zeigeTab(location.hash.slice(1)));
 
+/* ---------- Home ---------- */
+const WTAG = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+const wannText = d => { const t = Math.round((parse(d) - heute) / 864e5), x = parse(d); return t === 0 ? "Heute" : t === 1 ? "Morgen" : `${WT[x.getDay()]} ${x.getDate()}.${x.getMonth()+1}.`; };
+function aufgabenZeile([id,x]){
+  const key = ymd(heute), spaet = !x.done && x.date && x.date < key, bald = !x.done && x.date && x.date > key;
+  const meta = [bald ? wannText(x.date) : "", x.zeit, x.bereich !== "Schule" ? x.bereich : ""].filter(Boolean).map(esc).join(" · ");
+  return `<div class="hz${x.done?" fertig":""}"><input type="checkbox" id="a-${esc(id)}" data-a="${esc(id)}" ${x.done?"checked":""}><label class="grow" for="a-${esc(id)}" style="cursor:pointer"><b>${esc(x.text)}</b>${meta || spaet ? `<div class="muted">${meta}${spaet ? `${meta?" · ":""}<span class="spaet">seit ${wannText(x.date)}</span>` : ""}</div>` : ""}</label>${x.done ? `<button class="x" data-adel="${esc(id)}" aria-label="Aufgabe löschen">×</button>` : ""}</div>`;
+}
+document.addEventListener("change", e => { const id = e.target.dataset?.a; if (id) put("aufgaben", id, {...S.aufgaben[id], done: e.target.checked ? ymd(heute) : ""}); });
+document.addEventListener("click", e => { const x = e.target.closest?.("[data-adel]"); if (x) del("aufgaben", x.dataset.adel); });
+function renderHome(){
+  const key = ymd(heute), wd = heute.getDay(), frei = istFerien(key);
+  $("#h-tag").textContent = WTAG[wd]; $("#h-datum").textContent = `${heute.getDate()}. ${MON[heute.getMonth()]}`;
+  $("#h-pill").hidden = !frei; $("#h-pill").textContent = "Ferien";
+
+  /* Aufgaben: heute, überfällig und ohne Datum */
+  const alle = Object.entries(S.aufgaben).filter(([,x]) => x.bereich !== "Schule").sort((a,b) => (a[1].zeit||"99").localeCompare(b[1].zeit||"99") || (a[1].created||0) - (b[1].created||0));
+  const dran = alle.filter(([,x]) => x.done ? x.done === key : x.date && x.date <= key);
+  const offen = alle.filter(([,x]) => !x.done && !x.date);
+  const zeile = aufgabenZeile;
+  $("#h-aufgaben").innerHTML = (dran.length ? dran.map(zeile).join("") : `<p class="muted" style="margin:4px 0">Heute steht keine feste Aufgabe an.</p>`)
+    + (offen.length ? `<div class="zwi">Ohne festen Tag</div>${offen.map(zeile).join("")}` : "");
+  const rl = Object.entries(S.routine).sort((a,b) => (a[1].zeit||"99").localeCompare(b[1].zeit||"99")), log = S.rlog[key]?.ids || {};
+  const gym = SPLIT[wd], gymDone = !!S.gymlog[key]?.done;
+  const ges = dran.length + rl.length + (gym ? 1 : 0), ok = dran.filter(([,x]) => x.done).length + rl.filter(([id]) => log[id]).length + (gym && gymDone ? 1 : 0);
+  $("#h-stand").textContent = ges ? `${ok} von ${ges}` : ""; $("#h-balken").style.width = ges ? `${ok/ges*100}%` : "0";
+
+  /* Kleine Widgets: nur was heute wirklich ansteht */
+  const w = [];
+  if (gym) w.push(["blau", "gym", `<div class="wt">${ico(ICONS.gym)}Gym</div><div class="gross">${esc(gym[1])}</div><div class="muted">${uebungenVon(gym[0]).length || "Noch keine"} Übungen</div><label class="hz" style="margin-top:auto"><input type="checkbox" data-gymok ${gymDone?"checked":""}>${gymDone ? "Erledigt" : "Abhaken"}</label>`]);
+  if (rl.length) w.push(["", "", `<div class="wt">${ico(ICONS.routinen)}Routinen</div>${rl.map(([id,r]) => `<label class="hz${log[id]?" fertig":""}"><input type="checkbox" data-hr="${esc(id)}" ${log[id]?"checked":""}><span><b>${esc(r.name)}</b><span class="muted" style="display:block">${esc(r.zeit||"")}</span></span></label>`).join("")}`]);
+  $("#h-klein").innerHTML = w.map(([farbe,tab,h],i) => `<div class="w ${farbe}${tab?" auf":""}${w.length % 2 && i === w.length-1 ? " breit" : ""}"${tab?` data-tab="${tab}"`:""}>${h}</div>`).join("");
+  $("#h-klein").hidden = !w.length;
+
+  /* Kalender: die nächsten Einträge, Ferientage zusammengefasst */
+  const nk = [];
+  Object.values(S.events).forEach(x => { if (x.date >= key && !/ferien|kolloquium|abitur|schulaufgabe/i.test(x.title)) nk.push([x.date, x.time||"", x.title, ""]); });
+  Object.values(S.aufgaben).forEach(x => { if (!x.done && x.date > key && x.bereich !== "Schule") nk.push([x.date, x.zeit||"", x.text, x.bereich||""]); });
+  for (let i = 1; i <= 2; i++){ const d = new Date(heute); d.setDate(heute.getDate()+i); if (SPLIT[d.getDay()]) nk.push([ymd(d), "", `Gym: ${SPLIT[d.getDay()][1]}`, ""]); }
+  nk.sort((a,b) => (a[0]+(a[1]||"99")).localeCompare(b[0]+(b[1]||"99")));
+  $("#h-kaltitel").innerHTML = `${ico(ICONS.kalender)}<span class="grow">Als Nächstes</span><span>›</span>`;
+  $("#h-kal").innerHTML = nk.slice(0,6).map(([d,z,t,b]) => `<div class="kz2"><span class="wann">${wannText(d)}</span><div><b>${esc(t)}</b>${z || b ? `<div class="muted">${esc([z,b].filter(Boolean).join(" · "))}</div>` : ""}</div></div>`).join("") || '<p class="muted">Nichts eingetragen.</p>';
+
+  const biz = projekte().filter(([,x]) => x.status === "Läuft").sort((a,b) => (b[1].stand||"").localeCompare(a[1].stand||""));
+  $("#h-biztitel").innerHTML = `${ico(ICONS.business)}<span class="grow">Business läuft</span><span>›</span>`;
+  $("#h-biz").innerHTML = biz.map(([,x]) => `<div style="padding:7px 0"><b>${esc(x.name)}</b>${x.notes ? `<div class="muted">${esc(x.notes.split("\n")[0].slice(0,140))}</div>` : ""}</div>`).join("") || '<p class="muted">Gerade läuft kein Projekt.</p>';
+}
+$("#t-home").addEventListener("change", e => {
+  const t = e.target, key = ymd(heute);
+  if (t.dataset.hr) put("rlog", key, {ids: {...(S.rlog[key]?.ids||{}), [t.dataset.hr]: t.checked}});
+  else if (t.dataset.gymok !== undefined) put("gymlog", key, {done: t.checked});
+});
+$("#t-home").addEventListener("click", e => {
+  if (e.target.closest("label,input,button,form")) return;
+  const w = e.target.closest("[data-tab]"); if (!w) return;
+  location.hash = w.dataset.tab; zeigeTab(w.dataset.tab);
+  if (w.dataset.tab === "gym") oeffne(heute.getDay(), ymd(heute));
+});
+$("#h-form").addEventListener("submit", e => { e.preventDefault(); const t = $("#h-neu").value.trim(); if (!t) return; put("aufgaben", uid(), {text:t, date:ymd(heute), zeit:"", bereich:"", done:"", created:Date.now()}); e.target.reset(); });
+
 /* ---------- Kalender ---------- */
 const heute = new Date(); heute.setHours(0,0,0,0);
 let sel = new Date(heute), monat = new Date(heute.getFullYear(), heute.getMonth(), 1);
 
+const istFerien = key => Object.values(S.events).some(x => x.date === key && /ferien|feiertag/i.test(x.title));
 function tagesItems(d){
   const key = ymd(d), wd = d.getDay(), items = [];
-  const unterricht = (PLAN[wd] || []).filter(p => p[3] !== "Klettern");
+  const frei = istFerien(key), plan = frei ? [] : PLAN[wd] || [];
+  const unterricht = plan.filter(p => p[3] !== "Klettern");
   if (unterricht.length){
     const namen = [...new Set(unterricht.map(p => p[3]))];
     items.push({t:ZEIT[unterricht[0][0]], txt:"Schule", art:"schule", sub:`${namen.join(", ")} · bis ${ENDE[unterricht[unterricht.length-1][1]]}`});
   }
-  (PLAN[wd] || []).filter(p => p[3] === "Klettern").forEach(([a,b]) => items.push({t:ZEIT[a], txt:"Klettern", art:"klettern", sub:`bis ${ENDE[b]}`}));
+  plan.filter(p => p[3] === "Klettern").forEach(([a,b]) => items.push({t:ZEIT[a], txt:"Klettern", art:"klettern", sub:`bis ${ENDE[b]}`}));
   if (SPLIT[wd]) items.push({t:"", txt:"Gym: "+SPLIT[wd][1], art:"gym", key, wd});
   Object.entries(alleExams()).forEach(([id,x]) => { if (x.date === key) items.push({t:"", txt:`${F[x.fach]?.[0]||x.fach} ${x.art}`, art:"exam"}); });
   Object.entries(alleExams()).forEach(([id,x]) => {
@@ -411,6 +561,7 @@ function tagesItems(d){
     if (tage > 0 && tage <= lead) items.push({t:"", txt:`Lernen: ${F[x.fach]?.[0]||x.fach} (${x.art} in ${tage} T.)`, art:"lernen", fach:x.fach});
   });
   Object.entries(S.events).forEach(([id,x]) => { if (x.date === key) items.push({t:x.time||"", txt:x.title, art:"event", id}); });
+  Object.entries(S.aufgaben).forEach(([id,x]) => { if (x.date === key) items.push({t:x.zeit||"", txt:x.text, art:"aufgabe", sub:[x.bereich, x.done ? "erledigt" : ""].filter(Boolean).join(" · ")}); });
   Object.values(S.routine).forEach(r => items.push({t:r.zeit||"", txt:r.name, art:"abend", sub:r.menge||""}));
   items.push({t:"23:45", txt:"Ab ins Bett", art:"abend"});
   return items.sort((a,b) => (a.t||"99") < (b.t||"99") ? -1 : 1);
@@ -428,14 +579,14 @@ function renderKalender(){
     const key = ymd(d), dots = [];
     if (Object.values(alleExams()).some(x => x.date === key)) dots.push('<i class="e"></i>');
     if (GYMTAGE.includes(d.getDay())) dots.push('<i class="g"></i>');
-    if (Object.values(S.events).some(x => x.date === key)) dots.push("<i></i>");
+    if (Object.values(S.events).some(x => x.date === key) || Object.values(S.aufgaben).some(x => x.date === key)) dots.push("<i></i>");
     const cls = [d.getMonth()!==monat.getMonth()?"out":"", key===ymd(heute)?"today":"", key===ymd(sel)?"sel":""].join(" ");
     h += `<button class="${cls}" data-d="${key}" aria-label="${d.getDate()}. ${MON[d.getMonth()]}">${d.getDate()}<span class="dots">${dots.join("")}</span></button>`;
   }
   $("#cal").innerHTML = h;
   const items = tagesItems(sel);
   $("#agenda").innerHTML = items.map(x => {
-    const tag = x.art==="exam" ? '<span class="pill hot">Prüfung</span>' : x.art==="lernen" ? `<a class="pill hot" href="${P+F[x.fach][1]}">Projekt öffnen</a>` : x.art==="abend" ? '<span class="pill">Routine</span>' : "";
+    const tag = x.art==="exam" ? '<span class="pill hot">Prüfung</span>' : x.art==="lernen" ? `<a class="pill hot" href="${P+F[x.fach][1]}">Projekt öffnen</a>` : x.art==="abend" ? '<span class="pill">Routine</span>' : x.art==="aufgabe" ? '<span class="pill">Aufgabe</span>' : "";
     const sub = x.sub ? `<div class="muted">${esc(x.sub)}</div>` : "";
     const rm = x.art==="event" ? `<button class="x" data-rm="${esc(x.id)}" aria-label="Termin löschen">×</button>` : "";
     const go = x.art==="schule" ? ' data-go="schule"' : x.art==="gym" ? ` data-gym="${x.wd}" data-key="${x.key}"` : "";
@@ -461,6 +612,22 @@ $("#faecher").innerHTML = Object.values(F).map(([n,id,ic]) => `<a class="fach" h
 $("#ex-fach").innerHTML = Object.entries(F).map(([k,v]) => `<option value="${k}">${v[0]}</option>`).join("");
 $("#plan").innerHTML = [1,2,3,4,5].map(wd => `<div><div class="d">${WT[wd]}</div>${PLAN[wd].map(([a,b,c,n]) => `<div class="s" style="margin-bottom:6px">${n}<small>${ZEIT[a]} · ${a}.${a!==b?"–"+b+".":""}</small></div>`).join("")}</div>`).join("");
 }
+const nurSchule = () => Object.entries(S.aufgaben).filter(([,x]) => x.bereich === "Schule");
+function renderSchule(){
+  const key = ymd(heute), ferien = istFerien(key);
+  $("#s-pill").hidden = !ferien;
+  const list = nurSchule().filter(([,x]) => !x.done || x.done === key)
+    .sort((a,b) => !!a[1].done - !!b[1].done || (a[1].date||"9999").localeCompare(b[1].date||"9999") || (a[1].zeit||"99").localeCompare(b[1].zeit||"99"));
+  const offen = list.filter(([,x]) => !x.done).length;
+  $("#s-stand").textContent = offen ? `${offen} offen` : "";
+  $("#s-aufgaben").innerHTML = list.map(aufgabenZeile).join("") || '<p class="muted" style="margin:4px 0">Nichts offen.</p>';
+  /* heutiger oder nächster Schultag */
+  let d = null;
+  for (let i = 0; i < 30; i++){ const x = new Date(heute); x.setDate(heute.getDate()+i); if ((PLAN[x.getDay()]||[]).length && !istFerien(ymd(x))) { d = x; break; } }
+  $("#s-tag").textContent = !d ? "Stundenplan" : ymd(d) === key ? "Heute" : `Nächster Schultag: ${wannText(ymd(d))}`;
+  $("#s-heute").innerHTML = d ? PLAN[d.getDay()].map(([a,b,,n]) => `<div class="kz2"><span class="wann">${ZEIT[a]}</span><div><b>${esc(n)}</b> <span class="muted">bis ${ENDE[b]}</span></div></div>`).join("") : '<p class="muted" style="margin:0">Kein Unterricht in Sicht.</p>';
+}
+$("#s-form").addEventListener("submit", e => { e.preventDefault(); const t = $("#s-neu").value.trim(); if (!t) return; put("aufgaben", uid(), {text:t, date:$("#s-datum").value, zeit:"", bereich:"Schule", done:"", created:Date.now()}); e.target.reset(); });
 function renderExams(){
   const list = Object.entries(alleExams()).filter(([,x]) => parse(x.date) >= heute).sort((a,b) => a[1].date < b[1].date ? -1 : 1);
   $("#exams").innerHTML = list.length ? list.map(([id,x]) => {
@@ -906,18 +1073,19 @@ function renderStatus(){
     h = `<b>Letzter Stand: ${esc(st.datum)}</b><div>Heute noch nichts aus dem Portal.</div>`;
   }
   for (const id of ["#s-banner","#k-banner"]){ const el = $(id); el.className = "banner " + cls; el.innerHTML = h; }
-  $("#k-banner").hidden = !(st && istHeute) || ymd(sel) !== ymd(heute);
+  $("#s-banner").hidden = !(st && istHeute) || istFerien(ymd(heute));
+  $("#k-banner").hidden = !(st && istHeute) || istFerien(ymd(heute)) || ymd(sel) !== ymd(heute);
 }
-function render(){ renderNoten(); renderStatus(); renderKalender(); renderExams(); renderGym(); renderRoutinen(); renderBiz(); }
+function render(){ renderHome(); renderNoten(); renderStatus(); renderKalender(); renderSchule(); renderExams(); renderGym(); renderRoutinen(); renderBiz(); }
 
 /* ---------- Start ---------- */
 async function laden_alles(){
-  if (!TOKEN || laden) return;
+  if (!TOKEN || laden || laeuft) return;
   laden = true; status("Lädt …");
   try {
     const [c, d, st] = await Promise.all([holen("planer-config.json"), holen("planer-daten.json"), holen("status.json")]);
     if (c.data){ F = c.data.faecher; PLAN = c.data.plan; SPLIT = c.data.split; GYMTAGE = c.data.gymtage; PRAEFIX = c.data.kurs_praefix || {}; NF = c.data.noten_faecher || []; try { localStorage.setItem("planer-config", JSON.stringify(c.data)); } catch {} }
-    if (d.data){ KEYS.forEach(k => S[k] = d.data[k] || {}); datenSha = d.sha; cache(); }
+    if (d.data && !laeuft){ uebernehmen(d.data); datenSha = d.sha; cache(); if (geaendert) speichern(); }
     if (st.data) S.status = {heute: st.data};
     $("#setup").hidden = true; status("");
     renderStatisch(); render();
@@ -931,6 +1099,7 @@ try {
   if (c){ F = c.faecher; PLAN = c.plan; SPLIT = c.split; GYMTAGE = c.gymtage; PRAEFIX = c.kurs_praefix || {}; NF = c.noten_faecher || []; }
   const k = JSON.parse(localStorage.getItem("planer-cache") || "null");
   if (k) KEYS.forEach(x => S[x] = k[x] || {});
+  merkeBasis(S);
 } catch {}
 $("#setup").hidden = !!TOKEN;
 $("#setup").addEventListener("submit", e => { e.preventDefault(); TOKEN = $("#setup-token").value.trim(); try { localStorage.setItem("planer-token", TOKEN); } catch {} laden_alles(); });
@@ -938,7 +1107,7 @@ zeigeTab(location.hash.slice(1));
 if (Object.keys(F).length) renderStatisch();
 render();
 laden_alles();
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") laden_alles(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") return; if (ymd(new Date()) !== ymd(heute) && !geaendert) location.reload(); else laden_alles(); });
 }
 </script>
 </body>
