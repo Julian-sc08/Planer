@@ -34,6 +34,17 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 </head>
 <body>
 
+<!-- BANNER -->
+<style>
+#hinweise{display:grid;gap:10px}#hinweise:empty{display:none}
+.hw{background:#fb923c;color:#1c1008;border-radius:18px;padding:14px 16px;display:grid;gap:10px;font-size:15px;line-height:1.35;font-weight:600}
+.hw .kn{display:flex;flex-wrap:wrap;gap:8px}
+.hw button{min-height:44px;padding:0 14px;border-radius:12px;border:0;background:#1c1008;color:#fff;font-weight:600;cursor:pointer}
+.hw button.still{background:#ffffff66;color:#1c1008}
+.hw input{background:#fff;color:#1c1008;border:0;flex:1 1 150px}
+</style>
+<div class="wrap" id="hinweise" aria-live="polite"></div>
+
 <!-- HOME -->
 <style>
 .hkopf{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
@@ -118,6 +129,7 @@ label.hz{cursor:pointer}
   <form class="add" id="ev-form">
     <input id="ev-title" placeholder="Neuer Termin" required>
     <input id="ev-time" type="time" aria-label="Uhrzeit">
+    <select id="ev-dauer" aria-label="Dauer" style="grid-column:1/-1"><option value="30">Dauer: 30 Minuten</option><option value="60" selected>Dauer: 1 Stunde</option><option value="90">Dauer: 1,5 Stunden</option><option value="120">Dauer: 2 Stunden</option><option value="180">Dauer: 3 Stunden</option><option value="300">Dauer: 5 Stunden</option></select>
     <button class="btn pri" type="submit">Termin am gewählten Tag eintragen</button>
   </form>
 </section>
@@ -193,7 +205,6 @@ label.hz{cursor:pointer}
 </style>
 <section class="wrap tab" id="t-gym" hidden>
   <h1>Gym</h1>
-  <div class="sub">Di & Do Brust/Schulter · Mi & Sa Rücken/Arme</div>
   <button class="today" id="g-today"></button>
   <div class="card" style="margin-top:12px">
     <div class="row"><b class="grow">Diese Woche</b><span class="muted" id="g-count"></span></div>
@@ -207,6 +218,7 @@ label.hz{cursor:pointer}
     <div class="row"><button class="btn" id="sh-back">‹ Zurück</button><span class="grow"></span><label class="row muted" style="gap:8px"><input type="checkbox" id="sh-done" style="width:22px;height:22px;min-height:0"> erledigt</label></div>
     <h1 id="sh-title" style="margin-top:16px"></h1>
     <div class="sub" id="sh-sub"></div>
+    <label class="row" style="margin-top:14px"><span class="grow">Uhrzeit<span class="muted" style="display:block">Selbst gesetzt heißt: Der Agent verschiebt es nicht mehr.</span></span><input id="sh-zeit" type="time" style="width:130px"></label>
     <div class="list" id="sh-list" style="margin-top:18px"></div>
     <p class="muted" style="margin-top:14px">Übungen gehören fest zu diesem Training und tauchen an jedem Tag mit demselben Training wieder auf. Pro Tag änderst du nur Gewicht, Sätze und Wiederholungen.</p>
     <form class="exadd2" id="sh-add"><input id="sh-name" placeholder="Übung / Maschine zum Trainingsplan hinzufügen" required><button class="btn pri" type="submit">+</button></form>
@@ -394,11 +406,12 @@ const ICONS = {
 let F = {};
 const ZEIT = ["","08:05","08:50","09:50","10:35","11:35","12:20","13:15","14:00","14:45","15:30","16:15"];
 const ENDE = ["","08:50","09:35","10:35","11:20","12:20","13:05","14:00","14:45","15:30","16:15","17:00"];
+let GYMZEIT = {};
 let PLAN = {}, SPLIT = {}, GYMTAGE = [], PRAEFIX = {}, NF = [];
 
 /* ---------- Speicher: privates GitHub-Repo ---------- */
 const REPO = "Julian-sc08/schul-push", API = `https://api.github.com/repos/${REPO}/contents/`;
-const KEYS = ["events","exams","uebungen","logs","gymlog","routine","rlog","biz","noten","aufgaben"];
+const KEYS = ["events","exams","uebungen","logs","gymlog","routine","rlog","biz","noten","aufgaben","gymplan","hinweise"];
 const S = { status:{} }; KEYS.forEach(k => S[k] = {});
 let TOKEN = ""; try { TOKEN = localStorage.getItem("planer-token") || ""; } catch {}
 let datenSha = null, saveTimer = null, laden = false;
@@ -480,12 +493,44 @@ function zeigeTab(k){
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { location.hash = b.dataset.t; zeigeTab(b.dataset.t); } });
 window.addEventListener("hashchange", () => zeigeTab(location.hash.slice(1)));
 
+/* ---------- Banner: Verschobenes und Fragen vom Planer-Agenten ---------- */
+let tagWahl = null;
+function renderHinweise(){
+  const list = Object.entries(S.hinweise).filter(([,h]) => h.status === "offen").sort((a,b) => (b[1].art === "frage") - (a[1].art === "frage") || b[1].created - a[1].created);
+  if (tagWahl && $("#hinweise").contains(document.activeElement)) return;
+  $("#hinweise").innerHTML = list.map(([id,h]) => `<div class="hw" data-h="${esc(id)}"><div>${esc(h.text)}</div>${
+    tagWahl === id ? `<form class="kn"><input type="date" min="${ymd(heute)}" required aria-label="Neuer Tag"><button type="submit">Speichern</button></form>`
+    : `<div class="kn">${h.art === "frage" ? (h.optionen||[]).map(([k,l]) => `<button data-antwort="${esc(k)}">${esc(l)}</button>`).join("") : '<button data-rueck>Rückgängig</button><button class="still" data-ok>Okay</button>'}</div>`}</div>`).join("");
+}
+function hinweisStand(id, neu){ S.hinweise[id] = {...S.hinweise[id], ...neu}; }
+$("#hinweise").addEventListener("click", e => {
+  const box = e.target.closest("[data-h]"), b = e.target.closest("button"); if (!box || !b || b.type === "submit" && b.closest("form")) return;
+  const id = box.dataset.h, h = S.hinweise[id], ref = (h.ref || "").replace(/^frage:/, "");
+  if (b.dataset.ok !== undefined) hinweisStand(id, {status:"gelesen"});
+  else if (b.dataset.rueck !== undefined){
+    (h.vorher||[]).forEach(([c,i,o]) => { if (o === null) delete S[c][i]; else S[c][i] = c === "gymplan" ? o : {...S[c][i], ...o}; });
+    if (h.sperre){ const [c,i] = h.sperre; S[c][i] = {...(S[c][i]||{}), fest:true}; }
+    hinweisStand(id, {status:"rueckgaengig"});
+  } else if (b.dataset.antwort){
+    const a = b.dataset.antwort;
+    if (a === "tag" && S.aufgaben[ref]){ tagWahl = id; renderHinweise(); return; }
+    if (a === "streichen" && S.aufgaben[ref]) S.aufgaben[ref] = {...S.aufgaben[ref], gestrichen:ymd(heute)};
+    hinweisStand(id, {status:"beantwortet", antwort:a});
+  }
+  render(); speichern();
+});
+$("#hinweise").addEventListener("submit", e => {
+  e.preventDefault(); const id = tagWahl, ref = S.hinweise[id].ref.replace(/^frage:/, ""), d = e.target.querySelector("input").value;
+  document.activeElement.blur(); tagWahl = null;
+  S.aufgaben[ref] = {...S.aufgaben[ref], date:d, zeit:"", fest:true}; hinweisStand(id, {status:"beantwortet", antwort:"Neuer Tag: " + d}); render(); speichern();
+});
+
 /* ---------- Home ---------- */
 const WTAG = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
 const wannText = d => { const t = Math.round((parse(d) - heute) / 864e5), x = parse(d); return t === 0 ? "Heute" : t === 1 ? "Morgen" : `${WT[x.getDay()]} ${x.getDate()}.${x.getMonth()+1}.`; };
 function aufgabenZeile([id,x]){
   const key = ymd(heute), spaet = !x.done && x.date && x.date < key, bald = !x.done && x.date && x.date > key;
-  const meta = [bald ? wannText(x.date) : "", x.zeit, x.bereich !== "Schule" ? x.bereich : ""].filter(Boolean).map(esc).join(" · ");
+  const meta = [bald ? wannText(x.date) : "", x.zeit, x.dauer && !/\d+ ?min/i.test(x.text) ? x.dauer + " Min" : "", x.bereich !== "Schule" ? x.bereich : ""].filter(Boolean).map(esc).join(" · ");
   return `<div class="hz${x.done?" fertig":""}"><input type="checkbox" id="a-${esc(id)}" data-a="${esc(id)}" ${x.done?"checked":""}><label class="grow" for="a-${esc(id)}" style="cursor:pointer"><b>${esc(x.text)}</b>${meta || spaet ? `<div class="muted">${meta}${spaet ? `${meta?" · ":""}<span class="spaet">seit ${wannText(x.date)}</span>` : ""}</div>` : ""}</label>${x.done ? `<button class="x" data-adel="${esc(id)}" aria-label="Aufgabe löschen">×</button>` : ""}</div>`;
 }
 document.addEventListener("change", e => { const id = e.target.dataset?.a; if (id) put("aufgaben", id, {...S.aufgaben[id], done: e.target.checked ? ymd(heute) : ""}); });
@@ -496,20 +541,20 @@ function renderHome(){
   $("#h-pill").hidden = !frei; $("#h-pill").textContent = "Ferien";
 
   /* Aufgaben: heute, überfällig und ohne Datum */
-  const alle = Object.entries(S.aufgaben).filter(([,x]) => x.bereich !== "Schule").sort((a,b) => (a[1].zeit||"99").localeCompare(b[1].zeit||"99") || (a[1].created||0) - (b[1].created||0));
+  const alle = aufgabenListe().filter(([,x]) => x.bereich !== "Schule").sort((a,b) => (a[1].zeit||"99").localeCompare(b[1].zeit||"99") || (a[1].created||0) - (b[1].created||0));
   const dran = alle.filter(([,x]) => x.done ? x.done === key : x.date && x.date <= key);
   const offen = alle.filter(([,x]) => !x.done && !x.date);
   const zeile = aufgabenZeile;
   $("#h-aufgaben").innerHTML = (dran.length ? dran.map(zeile).join("") : `<p class="muted" style="margin:4px 0">Heute steht keine feste Aufgabe an.</p>`)
     + (offen.length ? `<div class="zwi">Ohne festen Tag</div>${offen.map(zeile).join("")}` : "");
   const rl = Object.entries(S.routine).sort((a,b) => (a[1].zeit||"99").localeCompare(b[1].zeit||"99")), log = S.rlog[key]?.ids || {};
-  const gym = SPLIT[wd], gymDone = !!S.gymlog[key]?.done;
+  const gt = gymAm(key), gym = gt?.g, gymDone = !!S.gymlog[key]?.done;
   const ges = dran.length + rl.length + (gym ? 1 : 0), ok = dran.filter(([,x]) => x.done).length + rl.filter(([id]) => log[id]).length + (gym && gymDone ? 1 : 0);
   $("#h-stand").textContent = ges ? `${ok} von ${ges}` : ""; $("#h-balken").style.width = ges ? `${ok/ges*100}%` : "0";
 
   /* Kleine Widgets: nur was heute wirklich ansteht */
   const w = [];
-  if (gym) w.push(["blau", "gym", `<div class="wt">${ico(ICONS.gym)}Gym</div><div class="gross">${esc(gym[1])}</div><div class="muted">${uebungenVon(gym[0]).length || "Noch keine"} Übungen</div><label class="hz" style="margin-top:auto"><input type="checkbox" data-gymok ${gymDone?"checked":""}>${gymDone ? "Erledigt" : "Abhaken"}</label>`]);
+  if (gym) w.push(["blau", "gym", `<div class="wt">${ico(ICONS.gym)}Gym</div><div class="gross">${esc(gym[1])}</div><div class="muted">${gt.zeit ? esc(gt.zeit) + " Uhr" : "ohne Uhrzeit"}</div><label class="hz" style="margin-top:auto"><input type="checkbox" data-gymok ${gymDone?"checked":""}>${gymDone ? "Erledigt" : "Abhaken"}</label>`]);
   if (rl.length) w.push(["", "", `<div class="wt">${ico(ICONS.routinen)}Routinen</div>${rl.map(([id,r]) => `<label class="hz${log[id]?" fertig":""}"><input type="checkbox" data-hr="${esc(id)}" ${log[id]?"checked":""}><span><b>${esc(r.name)}</b><span class="muted" style="display:block">${esc(r.zeit||"")}</span></span></label>`).join("")}`]);
   $("#h-klein").innerHTML = w.map(([farbe,tab,h],i) => `<div class="w ${farbe}${tab?" auf":""}${w.length % 2 && i === w.length-1 ? " breit" : ""}"${tab?` data-tab="${tab}"`:""}>${h}</div>`).join("");
   $("#h-klein").hidden = !w.length;
@@ -517,8 +562,8 @@ function renderHome(){
   /* Kalender: die nächsten Einträge, Ferientage zusammengefasst */
   const nk = [];
   Object.values(S.events).forEach(x => { if (x.date >= key && !/ferien|kolloquium|abitur|schulaufgabe/i.test(x.title)) nk.push([x.date, x.time||"", x.title, ""]); });
-  Object.values(S.aufgaben).forEach(x => { if (!x.done && x.date > key && x.bereich !== "Schule") nk.push([x.date, x.zeit||"", x.text, x.bereich||""]); });
-  for (let i = 1; i <= 2; i++){ const d = new Date(heute); d.setDate(heute.getDate()+i); if (SPLIT[d.getDay()]) nk.push([ymd(d), "", `Gym: ${SPLIT[d.getDay()][1]}`, ""]); }
+  aufgabenListe().forEach(([,x]) => { if (!x.done && x.date > key && x.bereich !== "Schule") nk.push([x.date, x.zeit||"", x.text, x.bereich||""]); });
+  for (let i = 1; i <= 2; i++){ const d = new Date(heute); d.setDate(heute.getDate()+i); const g = gymAm(ymd(d)); if (g) nk.push([ymd(d), g.zeit, `Gym: ${g.g[1]}`, ""]); }
   nk.sort((a,b) => (a[0]+(a[1]||"99")).localeCompare(b[0]+(b[1]||"99")));
   $("#h-kaltitel").innerHTML = `${ico(ICONS.kalender)}<span class="grow">Als Nächstes</span><span>›</span>`;
   $("#h-kal").innerHTML = nk.slice(0,6).map(([d,z,t,b]) => `<div class="kz2"><span class="wann">${wannText(d)}</span><div><b>${esc(t)}</b>${z || b ? `<div class="muted">${esc([z,b].filter(Boolean).join(" · "))}</div>` : ""}</div></div>`).join("") || '<p class="muted">Nichts eingetragen.</p>';
@@ -536,12 +581,19 @@ $("#t-home").addEventListener("click", e => {
   if (e.target.closest("label,input,button,form")) return;
   const w = e.target.closest("[data-tab]"); if (!w) return;
   location.hash = w.dataset.tab; zeigeTab(w.dataset.tab);
-  if (w.dataset.tab === "gym") oeffne(heute.getDay(), ymd(heute));
+  if (w.dataset.tab === "gym") oeffne(gymAm(ymd(heute)).wd, ymd(heute));
 });
 $("#h-form").addEventListener("submit", e => { e.preventDefault(); const t = $("#h-neu").value.trim(); if (!t) return; put("aufgaben", uid(), {text:t, date:ymd(heute), zeit:"", bereich:"", done:"", created:Date.now()}); e.target.reset(); });
 
 /* ---------- Kalender ---------- */
-const heute = new Date(); heute.setHours(0,0,0,0);
+const tagJetzt = () => { const d = new Date(); d.setHours(d.getHours()-1); d.setHours(0,0,0,0); return d; }; /* der Tag endet erst um 1 Uhr nachts */
+const heute = tagJetzt();
+const aufgabenListe = () => Object.entries(S.aufgaben).filter(([,x]) => !x.gestrichen);
+/* Training an einem Tag, mit Verschiebungen: {g:[kürzel,name], zeit, wd} oder null */
+function gymAm(key){
+  const e = S.gymplan[key] || {}; if (e.nach) return null;
+  const wd = parse(e.von || key).getDay(); return SPLIT[wd] ? {g:SPLIT[wd], zeit:e.zeit || GYMZEIT[wd] || "", wd, ursprung:e.von || key} : null;
+}
 let sel = new Date(heute), monat = new Date(heute.getFullYear(), heute.getMonth(), 1);
 
 const istFerien = key => Object.values(S.events).some(x => x.date === key && /ferien|feiertag/i.test(x.title));
@@ -554,14 +606,14 @@ function tagesItems(d){
     items.push({t:ZEIT[unterricht[0][0]], txt:"Schule", art:"schule", sub:`${namen.join(", ")} · bis ${ENDE[unterricht[unterricht.length-1][1]]}`});
   }
   plan.filter(p => p[3] === "Klettern").forEach(([a,b]) => items.push({t:ZEIT[a], txt:"Klettern", art:"klettern", sub:`bis ${ENDE[b]}`}));
-  if (SPLIT[wd]) items.push({t:"", txt:"Gym: "+SPLIT[wd][1], art:"gym", key, wd});
+  const gy = gymAm(key); if (gy) items.push({t:gy.zeit, txt:"Gym: "+gy.g[1], art:"gym", key, wd:gy.wd});
   Object.entries(alleExams()).forEach(([id,x]) => { if (x.date === key) items.push({t:"", txt:`${F[x.fach]?.[0]||x.fach} ${x.art}`, art:"exam"}); });
   Object.entries(alleExams()).forEach(([id,x]) => {
     const tage = Math.round((parse(x.date) - d) / 864e5), lead = F[x.fach]?.[3] || 2;
     if (tage > 0 && tage <= lead) items.push({t:"", txt:`Lernen: ${F[x.fach]?.[0]||x.fach} (${x.art} in ${tage} T.)`, art:"lernen", fach:x.fach});
   });
   Object.entries(S.events).forEach(([id,x]) => { if (x.date === key) items.push({t:x.time||"", txt:x.title, art:"event", id}); });
-  Object.entries(S.aufgaben).forEach(([id,x]) => { if (x.date === key) items.push({t:x.zeit||"", txt:x.text, art:"aufgabe", sub:[x.bereich, x.done ? "erledigt" : ""].filter(Boolean).join(" · ")}); });
+  aufgabenListe().forEach(([id,x]) => { if (x.date === key) items.push({t:x.zeit||"", txt:x.text, art:"aufgabe", sub:[x.bereich, x.done ? "erledigt" : ""].filter(Boolean).join(" · ")}); });
   Object.values(S.routine).forEach(r => items.push({t:r.zeit||"", txt:r.name, art:"abend", sub:r.menge||""}));
   items.push({t:"23:45", txt:"Ab ins Bett", art:"abend"});
   return items.sort((a,b) => (a.t||"99") < (b.t||"99") ? -1 : 1);
@@ -578,8 +630,8 @@ function renderKalender(){
     const d = new Date(start); d.setDate(start.getDate()+i);
     const key = ymd(d), dots = [];
     if (Object.values(alleExams()).some(x => x.date === key)) dots.push('<i class="e"></i>');
-    if (GYMTAGE.includes(d.getDay())) dots.push('<i class="g"></i>');
-    if (Object.values(S.events).some(x => x.date === key) || Object.values(S.aufgaben).some(x => x.date === key)) dots.push("<i></i>");
+    if (gymAm(key)) dots.push('<i class="g"></i>');
+    if (Object.values(S.events).some(x => x.date === key) || aufgabenListe().some(([,x]) => x.date === key)) dots.push("<i></i>");
     const cls = [d.getMonth()!==monat.getMonth()?"out":"", key===ymd(heute)?"today":"", key===ymd(sel)?"sel":""].join(" ");
     h += `<button class="${cls}" data-d="${key}" aria-label="${d.getDate()}. ${MON[d.getMonth()]}">${d.getDate()}<span class="dots">${dots.join("")}</span></button>`;
   }
@@ -604,7 +656,7 @@ $("#agenda").addEventListener("click", e => {
   const s = e.target.closest("[data-go]"); if (s) { location.hash = s.dataset.go; zeigeTab(s.dataset.go); return; }
   const g = e.target.closest("[data-gym]"); if (g) { location.hash = "gym"; zeigeTab("gym"); oeffne(Number(g.dataset.gym), g.dataset.key); }
 });
-$("#ev-form").addEventListener("submit", e => { e.preventDefault(); const t = $("#ev-title").value.trim(); if (!t) return; put("events", uid(), {title:t, time:$("#ev-time").value, date:ymd(sel)}); e.target.reset(); });
+$("#ev-form").addEventListener("submit", e => { e.preventDefault(); const t = $("#ev-title").value.trim(); if (!t) return; put("events", uid(), {title:t, time:$("#ev-time").value, dauer:+$("#ev-dauer").value, date:ymd(sel)}); e.target.reset(); });
 
 /* ---------- Schule ---------- */
 function renderStatisch(){
@@ -612,7 +664,7 @@ $("#faecher").innerHTML = Object.values(F).map(([n,id,ic]) => `<a class="fach" h
 $("#ex-fach").innerHTML = Object.entries(F).map(([k,v]) => `<option value="${k}">${v[0]}</option>`).join("");
 $("#plan").innerHTML = [1,2,3,4,5].map(wd => `<div><div class="d">${WT[wd]}</div>${PLAN[wd].map(([a,b,c,n]) => `<div class="s" style="margin-bottom:6px">${n}<small>${ZEIT[a]} · ${a}.${a!==b?"–"+b+".":""}</small></div>`).join("")}</div>`).join("");
 }
-const nurSchule = () => Object.entries(S.aufgaben).filter(([,x]) => x.bereich === "Schule");
+const nurSchule = () => aufgabenListe().filter(([,x]) => x.bereich === "Schule");
 function renderSchule(){
   const key = ymd(heute), ferien = istFerien(key);
   $("#s-pill").hidden = !ferien;
@@ -646,19 +698,21 @@ function tagImWoche(w){ const ws = wochenStart(heute), d = new Date(ws); d.setDa
 const WTL = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
 let offen = null; // {w, key}
 function uebungenVon(g){ return Object.entries(S.uebungen).filter(([,u]) => u.gruppe === g).sort((a,b) => (a[1].created||0)-(b[1].created||0)); }
+const gymTag = w => { const k = ymd(tagImWoche(w)); return S.gymplan[k]?.nach || k; }; /* wann das Training von Wochentag w stattfindet */
 function renderGym(){
   if (!GYMTAGE.length) return;
-  const wd = heute.getDay();
-  const naechster = SPLIT[wd] ? wd : GYMTAGE.find(w => w > wd) ?? GYMTAGE[0];
-  const n = uebungenVon(SPLIT[naechster][0]).length;
-  $("#g-today").innerHTML = `${ico(ICONS.gym)}<div class="grow"><div class="muted">${SPLIT[wd] ? "Heute trainierst du" : "Nächstes Training: " + WTL[naechster]}</div><b>${SPLIT[naechster][1]}</b><div class="muted">${n ? n + " Übungen · antippen zum Starten" : "Antippen und Übungen anlegen"}</div></div><span style="font-size:24px">›</span>`;
-  $("#g-today").dataset.w = naechster;
-  const done = GYMTAGE.filter(w => S.gymlog[ymd(tagImWoche(w))]?.done);
+  let d = new Date(heute), g = null; for (let i = 0; i < 14 && !(g = gymAm(ymd(d))); i++) d.setDate(d.getDate()+1);
+  if (g){
+    const istHeute = ymd(d) === ymd(heute), n = uebungenVon(g.g[0]).length;
+    $("#g-today").innerHTML = `${ico(ICONS.gym)}<div class="grow"><div class="muted">${istHeute ? "Heute trainierst du" : "Nächstes Training: " + wannText(ymd(d))}${g.zeit ? ", " + esc(g.zeit) + " Uhr" : ""}</div><b>${esc(g.g[1])}</b><div class="muted">${n ? n + " Übungen · antippen zum Starten" : "Antippen und Übungen anlegen"}</div></div><span style="font-size:24px">›</span>`;
+    $("#g-today").dataset.w = g.wd; $("#g-today").dataset.key = ymd(d);
+  }
+  const done = GYMTAGE.filter(w => S.gymlog[gymTag(w)]?.done);
   $("#g-count").textContent = `${done.length} von ${GYMTAGE.length}`;
   $("#g-streak").innerHTML = GYMTAGE.map(w => `<i class="${done.includes(w)?"on":""}"></i>`).join("");
   $("#gym").innerHTML = GYMTAGE.map(w => {
-    const d = tagImWoche(w), k = ymd(d);
-    return `<button class="card row daybtn" data-w="${w}"><div class="grow"><b>${WTL[w]}</b> <span class="muted">${d.getDate()}.${d.getMonth()+1}.${k===ymd(heute)?" · heute":""}</span><div class="muted">${SPLIT[w][1]} · ${uebungenVon(SPLIT[w][0]).length} Übungen</div></div>${S.gymlog[k]?.done ? '<span class="pill">✓ erledigt</span>' : ""}<span>›</span></button>`;
+    const k = gymTag(w), x = parse(k), z = gymAm(k)?.zeit;
+    return `<button class="card row daybtn" data-w="${w}" data-key="${k}"><div class="grow"><b>${WTL[x.getDay()]}</b> <span class="muted">${x.getDate()}.${x.getMonth()+1}.${z ? " · " + esc(z) : ""}${k===ymd(heute)?" · heute":""}</span><div class="muted">${SPLIT[w][1]} · ${uebungenVon(SPLIT[w][0]).length} Übungen</div></div>${S.gymlog[k]?.done ? '<span class="pill">✓ erledigt</span>' : ""}<span>›</span></button>`;
   }).join("");
   if (offen) renderSheet();
 }
@@ -676,9 +730,10 @@ function chart(id){
 }
 const STEPS = [["kg","Gewicht (kg)",2.5],["saetze","Sätze",1],["wdh","Wdh.",1]];
 function renderSheet(){
+  if (document.activeElement !== $("#sh-zeit")) $("#sh-zeit").value = gymAm(offen.key)?.zeit || "";
   const {w, key} = offen, g = SPLIT[w][0], d = parse(key);
   $("#sh-title").textContent = SPLIT[w][1];
-  $("#sh-sub").textContent = `${WTL[w]}, ${d.getDate()}.${d.getMonth()+1}.`;
+  $("#sh-sub").textContent = `${WTL[d.getDay()]}, ${d.getDate()}.${d.getMonth()+1}.`;
   $("#sh-done").checked = !!S.gymlog[key]?.done;
   const box = $("#sh-list"), ids = uebungenVon(g).map(([id]) => id);
   box.querySelectorAll("[data-ex]").forEach(el => { if (!ids.includes(el.dataset.ex)) el.remove(); });
@@ -706,9 +761,10 @@ function renderSheet(){
   });
 }
 function oeffne(w, key){ offen = {w, key: key || ymd(tagImWoche(w))}; $("#sh-list").innerHTML = ""; $("#sheet").hidden = false; renderSheet(); window.scrollTo(0,0); }
-$("#g-today").addEventListener("click", e => oeffne(Number(e.currentTarget.dataset.w)));
-$("#gym").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (b) oeffne(Number(b.dataset.w)); });
+$("#g-today").addEventListener("click", e => oeffne(Number(e.currentTarget.dataset.w), e.currentTarget.dataset.key));
+$("#gym").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (b) oeffne(Number(b.dataset.w), b.dataset.key); });
 $("#sh-back").onclick = () => { offen = null; $("#sheet").hidden = true; };
+$("#sh-zeit").addEventListener("change", e => { const u = gymAm(offen.key)?.ursprung || offen.key, k = offen.key; S.gymplan[k] = {...(S.gymplan[k]||{}), zeit:e.target.value, fest:!!e.target.value}; if (u !== k) S.gymplan[u] = {...S.gymplan[u], fest:!!e.target.value}; render(); speichern(); });
 $("#sh-done").addEventListener("change", e => put("gymlog", offen.key, {done: e.target.checked}));
 $("#sh-add").addEventListener("submit", e => { e.preventDefault(); const n = $("#sh-name").value.trim(); if (!n) return; put("uebungen", uid(), {name:n, gruppe:SPLIT[offen.w][0], kg:20, saetze:3, wdh:10, created:Date.now()}); e.target.reset(); });
 
@@ -1076,7 +1132,7 @@ function renderStatus(){
   $("#s-banner").hidden = !(st && istHeute) || istFerien(ymd(heute));
   $("#k-banner").hidden = !(st && istHeute) || istFerien(ymd(heute)) || ymd(sel) !== ymd(heute);
 }
-function render(){ renderHome(); renderNoten(); renderStatus(); renderKalender(); renderSchule(); renderExams(); renderGym(); renderRoutinen(); renderBiz(); }
+function render(){ renderHinweise(); renderHome(); renderNoten(); renderStatus(); renderKalender(); renderSchule(); renderExams(); renderGym(); renderRoutinen(); renderBiz(); }
 
 /* ---------- Start ---------- */
 async function laden_alles(){
@@ -1084,7 +1140,7 @@ async function laden_alles(){
   laden = true; status("Lädt …");
   try {
     const [c, d, st] = await Promise.all([holen("planer-config.json"), holen("planer-daten.json"), holen("status.json")]);
-    if (c.data){ F = c.data.faecher; PLAN = c.data.plan; SPLIT = c.data.split; GYMTAGE = c.data.gymtage; PRAEFIX = c.data.kurs_praefix || {}; NF = c.data.noten_faecher || []; try { localStorage.setItem("planer-config", JSON.stringify(c.data)); } catch {} }
+    if (c.data){ F = c.data.faecher; PLAN = c.data.plan; SPLIT = c.data.split; GYMTAGE = c.data.gymtage; PRAEFIX = c.data.kurs_praefix || {}; GYMZEIT = c.data.gym_zeiten || {}; NF = c.data.noten_faecher || []; try { localStorage.setItem("planer-config", JSON.stringify(c.data)); } catch {} }
     if (d.data && !laeuft){ uebernehmen(d.data); datenSha = d.sha; cache(); if (geaendert) speichern(); }
     if (st.data) S.status = {heute: st.data};
     $("#setup").hidden = true; status("");
@@ -1096,7 +1152,7 @@ async function laden_alles(){
 }
 try {
   const c = JSON.parse(localStorage.getItem("planer-config") || "null");
-  if (c){ F = c.faecher; PLAN = c.plan; SPLIT = c.split; GYMTAGE = c.gymtage; PRAEFIX = c.kurs_praefix || {}; NF = c.noten_faecher || []; }
+  if (c){ F = c.faecher; PLAN = c.plan; SPLIT = c.split; GYMTAGE = c.gymtage; PRAEFIX = c.kurs_praefix || {}; GYMZEIT = c.gym_zeiten || {}; NF = c.noten_faecher || []; }
   const k = JSON.parse(localStorage.getItem("planer-cache") || "null");
   if (k) KEYS.forEach(x => S[x] = k[x] || {});
   merkeBasis(S);
@@ -1107,7 +1163,7 @@ zeigeTab(location.hash.slice(1));
 if (Object.keys(F).length) renderStatisch();
 render();
 laden_alles();
-document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") return; if (ymd(new Date()) !== ymd(heute) && !geaendert) location.reload(); else laden_alles(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") return; if (ymd(tagJetzt()) !== ymd(heute) && !geaendert) location.reload(); else laden_alles(); });
 }
 </script>
 </body>
